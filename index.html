@@ -1,0 +1,1821 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Modelos de Biolink Editáveis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@500;700;900&family=Bebas+Neue&family=Cormorant+Garamond:ital,wght@0,600;1,600&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Great+Vibes&family=Lora:ital,wght@0,500;0,600;1,500&family=Montserrat:wght@500;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Poppins:wght@400;500;600;700&family=Quicksand:wght@500;600;700&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme: light dark;
+  --bg:#e7e9ee; --panel:#f7f8fa; --card:#ffffff; --ink:#17181d; --muted:#626775;
+  --line:#d9dce3; --accent:#5b3df0; --accent-ink:#ffffff; --stage:#dfe2ea;
+  --ok:#0e7a4f; --danger:#c22f3d; --shadow:0 24px 60px rgba(20,22,40,.18);
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#101116; --panel:#17181f; --card:#1f2029; --ink:#f2f3f7; --muted:#a3a8b8;
+    --line:#2c2e3a; --accent:#8b74ff; --accent-ink:#14101f; --stage:#0b0c10; --ok:#3ecf8e;
+    --shadow:0 24px 60px rgba(0,0,0,.55); }
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:"DM Sans",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.app{display:grid;grid-template-columns:470px 1fr;height:100dvh}
+
+/* ---------- Painel esquerdo ---------- */
+.panel{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;padding:22px 22px 90px;scrollbar-width:thin}
+.panel-head h1{font-family:Sora,sans-serif;font-size:26px;line-height:1.15;margin:0 0 6px;letter-spacing:-.02em}
+.panel-head p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.5}
+.saved{display:inline-flex;align-items:center;gap:7px;margin-top:12px;font-size:12.5px;font-weight:600;color:var(--ok)}
+.saved::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok)}
+section.block{margin-top:30px}
+.block-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px}
+.block-head h2{font-family:Sora,sans-serif;font-size:16px;margin:0;letter-spacing:-.01em}
+.block-head span{font-size:12.5px;color:var(--muted)}
+.search{width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:14.5px;min-height:44px}
+.filters{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 14px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600;min-height:36px}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.tpl-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tpl{border:2px solid var(--line);border-radius:16px;background:var(--card);padding:10px;text-align:left;transition:border-color .15s,transform .15s}
+.tpl:hover{transform:translateY(-2px)}
+.tpl[aria-pressed="true"]{border-color:var(--accent)}
+.tpl-mini{border-radius:11px;padding:12px 10px 10px;display:flex;flex-direction:column;align-items:center;gap:5px;min-height:104px}
+.tpl-ava{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px}
+.tpl-namebar{width:62%;height:8px;border-radius:4px;opacity:.85}
+.tpl-rolebar{width:44%;height:6px;border-radius:3px;opacity:.45}
+.tpl-pill{width:88%;height:15px;border-radius:8px;margin-top:2px}
+.tpl-meta{padding:9px 2px 2px}
+.tpl-meta b{display:block;font-size:14px}
+.tpl-meta small{color:var(--muted);font-size:12px}
+.empty-msg{grid-column:1/-1;color:var(--muted);font-size:14px;padding:14px 4px}
+
+.field{margin-bottom:14px}
+.field label{display:block;font-size:13px;font-weight:700;margin-bottom:6px}
+.field label small{font-weight:500;color:var(--muted)}
+.field input[type=text],.field input[type=url],.field input[type=email],.field input[type=password],.field textarea,.field select{
+  width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:14.5px;min-height:44px}
+.field textarea{resize:vertical;min-height:74px;line-height:1.45}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.photo-row{display:flex;gap:12px;align-items:center}
+.photo-thumb{width:58px;height:58px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:700;font-size:19px;color:#fff;background:linear-gradient(135deg,var(--accent),#2bb3a3);overflow:hidden}
+.photo-thumb img{width:100%;height:100%;object-fit:cover}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 16px;font-weight:700;font-size:14px;min-height:44px;display:inline-flex;align-items:center;gap:8px;justify-content:center}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{color:var(--danger)}
+.btn.block{width:100%}
+.btn:active{transform:scale(.98)}
+.hint{font-size:12.5px;color:var(--muted);line-height:1.5;margin:8px 0 0}
+
+.link-card{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px}
+.link-card.hidden-link{opacity:.55}
+.link-top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.link-top b{font-size:13px;flex:1}
+.icon-btn{width:38px;height:38px;flex:none;border:1px solid var(--line);background:var(--panel);border-radius:10px;display:grid;place-items:center;font-size:15px}
+.link-card .field{margin-bottom:10px}
+.link-opts{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+.toggle{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;min-height:38px;cursor:pointer}
+.toggle input{width:19px;height:19px;accent-color:var(--accent);margin:0}
+.icon-select{width:auto!important;min-height:40px!important;padding:8px 10px!important}
+
+.swatches{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.swatch{width:40px;height:40px;border-radius:50%;border:3px solid transparent;padding:0}
+.swatch[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 2px var(--card)}
+input[type=color]{width:46px;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:3px;cursor:pointer}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.seg button{flex:1;border:0;background:transparent;padding:11px 6px;font-size:13.5px;font-weight:600;min-height:44px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
+
+.steps{margin:14px 0 0;padding:0;list-style:none;counter-reset:step}
+.steps li{counter-increment:step;display:flex;gap:12px;padding:10px 0;border-top:1px dashed var(--line);font-size:14px;line-height:1.55}
+.steps li::before{content:counter(step);flex:none;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--panel);display:grid;place-items:center;font-size:13px;font-weight:700;margin-top:1px}
+.steps b{font-weight:700}
+.note{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:13.5px;line-height:1.6;margin-top:14px}
+.note b{display:block;margin-bottom:3px}
+.publish-actions{display:grid;gap:10px}
+.publish-actions .btn.primary{padding:15px;font-size:15.5px;border-radius:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* ---------- Palco / preview ---------- */
+.stage{position:relative;display:flex;flex-direction:column;align-items:center;padding:18px 20px calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  background:radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--ink) 14%,transparent) 1px,transparent 0) 0 0/22px 22px,var(--stage);overflow:hidden}
+.stage-bar{width:100%;max-width:760px;display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.stage-bar .now{flex:1;min-width:0}
+.stage-bar .now b{display:block;font-family:Sora,sans-serif;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage-bar .now span{font-size:12.5px;color:var(--muted)}
+.phone{position:relative;flex:1;min-height:0;width:min(392px,100%);background:#0c0c0e;border-radius:48px;padding:11px;box-shadow:var(--shadow);display:flex}
+.phone-screen{flex:1;border-radius:38px;overflow-y:auto;overflow-x:hidden;position:relative;scrollbar-width:none;background:#fff}
+.phone-screen::-webkit-scrollbar{display:none}
+.notch{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:104px;height:24px;background:#0c0c0e;border-radius:0 0 16px 16px;z-index:5;pointer-events:none}
+.stage-hint{margin:12px 0 0;font-size:12.5px;color:var(--muted);text-align:center}
+.mobile-bar{display:none}
+.toast{position:fixed;left:50%;bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translate(-50%,16px);
+  background:var(--ink);color:var(--panel);padding:12px 20px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:92vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:900px){
+  .app{grid-template-columns:1fr;height:100dvh}
+  .panel{border-right:0;padding-bottom:110px}
+  .stage{display:none;padding-bottom:96px}
+  body[data-view="preview"] .panel{display:none}
+  body[data-view="preview"] .stage{display:flex}
+  .stage-bar .btn{display:none}
+  .mobile-bar{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:40;
+    background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(14px);border-top:1px solid var(--line);
+    padding:8px 8px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .mobile-bar button{border:0;background:transparent;border-radius:12px;padding:9px 2px;font-size:12.5px;font-weight:700;color:var(--muted);min-height:48px}
+  .mobile-bar button[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
+  .mobile-bar button.dl{color:var(--accent)}
+  .tpl-grid{grid-template-columns:1fr 1fr}
+  .row2{grid-template-columns:1fr}
+}
+/* Conta / navegação / modelos salvos */
+.user-bar{display:flex;align-items:center;gap:10px;margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.user-ava{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--accent),#2bb3a3)}
+.user-bar .who{flex:1;min-width:0}
+.user-bar .who b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user-bar .who span{font-size:12px;color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user-bar button{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 12px;font-weight:700;font-size:13px;min-height:38px}
+.main-nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.main-nav button{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:11px 4px;font-weight:700;font-size:13.5px;min-height:44px;color:var(--muted)}
+.main-nav button[aria-pressed="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.tpl-wrap{position:relative}
+.tpl{width:100%;height:100%}
+.tpl-mini{padding:0;overflow:hidden;min-height:0}
+.tpl-mini img{width:100%;height:104px;object-fit:cover;display:block}
+.tpl-badge{position:absolute;top:16px;left:16px;z-index:2;background:linear-gradient(135deg,#f6c453,#d98a1f);color:#2a1a05;font-size:11px;font-weight:800;letter-spacing:.04em;padding:5px 10px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.fav-btn{position:absolute;top:16px;right:16px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#8a8f9e;font-size:18px;display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.18);z-index:2}
+.fav-btn[aria-pressed="true"]{color:#e0245e}
+.saved-card{display:flex;gap:12px;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:12px;margin-bottom:12px;align-items:center}
+.saved-card img{width:74px;height:74px;border-radius:12px;object-fit:cover;flex:none}
+.saved-card .info{flex:1;min-width:0}
+.saved-card .info b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.saved-card .info span{font-size:12.5px;color:var(--muted);display:block;margin-top:2px}
+.saved-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.saved-actions button{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:7px 12px;font-size:12.5px;font-weight:700;min-height:36px}
+.saved-actions button.open{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.saved-actions button.del{color:var(--danger)}
+.fav-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-error{display:none;background:color-mix(in srgb,var(--danger) 12%,var(--card));color:var(--danger);border:1px solid color-mix(in srgb,var(--danger) 40%,transparent);border-radius:12px;padding:11px 14px;font-size:13.5px;font-weight:600;margin-bottom:14px;line-height:1.45}
+.form-error.show{display:block}
+.form-ok{display:none;background:color-mix(in srgb,var(--ok) 12%,var(--card));color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 40%,transparent);border-radius:12px;padding:11px 14px;font-size:13.5px;font-weight:600;margin-bottom:14px}
+.form-ok.show{display:block}
+/* Tela de cadastro/login — degradê premium, sem fotos */
+.auth{position:fixed;inset:0;z-index:100;display:grid;grid-template-columns:1.05fr 1fr;overflow-y:auto;color:#fff;
+  background:
+    radial-gradient(900px 620px at 88% -12%,rgba(216,164,84,.30),transparent 60%),
+    radial-gradient(820px 720px at -12% 112%,rgba(124,58,237,.48),transparent 62%),
+    radial-gradient(640px 520px at 52% 42%,rgba(190,24,93,.20),transparent 66%),
+    linear-gradient(135deg,#12081f 0%,#2a1145 38%,#4a1032 72%,#1a0b26 100%)}
+.auth[hidden]{display:none}
+.auth-art{position:relative;overflow:hidden;padding:56px;display:flex;flex-direction:column;justify-content:flex-end;min-height:100%}
+.auth-art::before{content:"";position:absolute;inset:20px;border:1px solid rgba(232,195,124,.28);border-radius:26px;pointer-events:none}
+.auth-art::after{content:"";position:absolute;top:-190px;right:-170px;width:540px;height:540px;border-radius:50%;pointer-events:none;opacity:.55;
+  background:repeating-radial-gradient(circle at center,transparent 0 44px,rgba(232,195,124,.20) 45px 46px,transparent 47px 88px,rgba(196,150,255,.16) 89px 90px);
+  -webkit-mask-image:radial-gradient(circle,#000 52%,transparent 72%);mask-image:radial-gradient(circle,#000 52%,transparent 72%)}
+.auth-art .copy{position:relative;z-index:1;max-width:560px}
+.auth-art .copy::before{content:"";display:block;width:56px;height:2px;margin-bottom:24px;background:linear-gradient(90deg,#e8c37c,rgba(232,195,124,0))}
+.auth-art h1{font-family:"Playfair Display",serif;font-weight:600;font-size:clamp(38px,4.4vw,58px);line-height:1.08;margin:0 0 16px;letter-spacing:-.01em}
+.auth-art h1 em{font-style:italic;color:#e8c37c}
+.auth-art p{margin:0;font-size:16px;line-height:1.65;color:rgba(255,255,255,.78);max-width:500px}
+.auth-form{display:flex;align-items:center;justify-content:center;padding:40px 28px;border-left:1px solid rgba(255,255,255,.09);
+  background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012))}
+.auth-card{width:100%;max-width:430px;margin:auto;padding:36px 34px;border-radius:28px;
+  background:rgba(22,12,36,.55);border:1px solid rgba(255,255,255,.14);
+  box-shadow:0 34px 80px rgba(5,2,12,.5),inset 0 1px 0 rgba(255,255,255,.10);
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.auth-card h2{font-family:Sora,sans-serif;font-size:27px;margin:0 0 8px;letter-spacing:-.02em;color:#fff}
+.auth-card .sub{color:rgba(255,255,255,.70);font-size:14.5px;line-height:1.6;margin:0 0 22px}
+.auth-tabs{display:grid;grid-template-columns:1fr 1fr;border:1px solid rgba(255,255,255,.16);border-radius:14px;overflow:hidden;background:rgba(255,255,255,.06);margin-bottom:22px}
+.auth-tabs button{border:0;background:transparent;padding:13px;font-weight:700;font-size:14.5px;min-height:48px;color:rgba(255,255,255,.62)}
+.auth-tabs button[aria-pressed="true"]{background:#fff;color:#1c1029}
+.auth-card .field label{color:#f5eefc}
+.auth-card .field label small{color:rgba(255,255,255,.55)}
+.auth-card .field input{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:14px;outline:none;transition:border-color .15s,box-shadow .15s,background .15s}
+.auth-card .field input::placeholder{color:rgba(255,255,255,.42)}
+.auth-card .field input:focus{border-color:rgba(232,195,124,.85);background:rgba(255,255,255,.10);box-shadow:0 0 0 4px rgba(216,164,84,.18)}
+.auth-card .field input:-webkit-autofill{-webkit-text-fill-color:#fff;box-shadow:inset 0 0 0 60px #2a1a40}
+.auth-card .btn.primary{width:100%;padding:16px;font-size:15.5px;border-radius:15px;margin-top:6px;border:0;color:#2a1a05;
+  background:linear-gradient(135deg,#f3d38a 0%,#d8a454 52%,#b07d3c 100%);
+  box-shadow:0 14px 34px rgba(216,164,84,.28),inset 0 1px 0 rgba(255,255,255,.55)}
+.auth-card .btn.primary:hover{filter:brightness(1.06)}
+.auth-card .hint{color:rgba(255,255,255,.58)}
+.auth-restore{width:100%;margin-top:10px;background:transparent;border:1px solid rgba(255,255,255,.28);color:#fff;border-radius:14px;padding:13px;font-weight:700;font-size:14px;min-height:48px}
+.auth-card .form-error{background:rgba(194,47,61,.18);color:#ffb3ba;border-color:rgba(255,140,150,.4)}
+@media (max-width:900px){
+  .auth{display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden}
+  .auth-art{flex:0 0 auto;min-height:auto;justify-content:flex-start;padding:36px 30px 32px}
+  .auth-art::before{inset:12px;border-radius:20px}
+  .auth-art::after{top:-150px;right:-150px;width:380px;height:380px}
+  .auth-art .copy{flex:0 0 auto}
+  .auth-art .copy::before{margin-bottom:16px}
+  .auth-art h1{font-size:33px;margin-bottom:10px}
+  .auth-art p{font-size:14px;line-height:1.55}
+  .auth-form{flex:0 0 auto;border-left:0;border-top:1px solid rgba(255,255,255,.09);padding:24px 16px calc(28px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .auth-card{margin:0 auto;padding:28px 24px;border-radius:24px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<style id="bio-css"></style>
+</head>
+<body data-view="edit">
+<div class="auth" id="auth" hidden>
+  <div class="auth-art">
+    <div class="copy">
+      <h1>Seu biolink <em>profissional</em>, do seu jeito.</h1>
+      <p>28 modelos editáveis com prévia ao vivo — 16 por profissão e 12 da coleção Premium, com foto grande no topo e cards com imagem. Crie sua conta gratuita, monte sua página e baixe o HTML para publicar onde quiser.</p>
+    </div>
+  </div>
+  <div class="auth-form">
+    <div class="auth-card">
+      <h2 id="auth-title">Criar sua conta</h2>
+      <p class="sub">Sua conta e seus modelos ficam salvos apenas neste navegador, neste aparelho — sem servidor e sem banco de dados.</p>
+      <div class="auth-tabs">
+        <button type="button" id="tab-signup" aria-pressed="true">Criar conta</button>
+        <button type="button" id="tab-login" aria-pressed="false">Entrar</button>
+      </div>
+      <div class="form-error" id="auth-error" role="alert"></div>
+      <form id="auth-form" novalidate>
+        <div class="field" id="wrap-name"><label for="a-name">Seu nome</label><input type="text" id="a-name" autocomplete="name" placeholder="Ex.: Maria Silva"></div>
+        <div class="field"><label for="a-email">E-mail</label><input type="email" id="a-email" autocomplete="email" inputmode="email" placeholder="voce@email.com"></div>
+        <div class="field"><label for="a-pass">Senha <small id="pass-hint">(mínimo de 8 caracteres)</small></label><input type="password" id="a-pass" autocomplete="new-password" placeholder="••••••••"></div>
+        <div class="field" id="wrap-confirm"><label for="a-confirm">Confirmar senha</label><input type="password" id="a-confirm" autocomplete="new-password" placeholder="Repita a senha"></div>
+        <button class="btn primary" type="submit" id="auth-submit">Criar conta e começar</button>
+      </form>
+      <button type="button" class="auth-restore" id="auth-restore">Já tenho um backup — restaurar conta e modelos</button>
+      <input type="file" id="account-import-file" accept="application/json,.json" hidden>
+      <p class="hint">Guardamos sua senha apenas com hash (nunca em texto puro). A conta fica salva neste navegador, neste aparelho <b>e neste endereço</b>: a prévia, o link público e a Vercel têm armazenamentos separados. Para levar sua conta e modelos de um endereço para outro, baixe o backup no Perfil e restaure aqui. Se limpar os dados do navegador, a conta some deste aparelho — seus HTMLs baixados continuam valendo.</p>
+    </div>
+  </div>
+</div>
+<div class="app">
+
+  <aside class="panel" id="panel">
+    <div class="panel-head">
+      <h1>Monte seu biolink</h1>
+      <p>Escolha um modelo, edite as informações e veja o resultado ao lado. Quando estiver pronto, baixe o arquivo HTML e publique onde quiser.</p>
+      <span class="saved" id="saved-ind">Salvo automaticamente neste navegador</span>
+      <div class="user-bar">
+        <div class="user-ava" id="user-ava">?</div>
+        <div class="who"><b id="greeting">Oi!</b><span id="user-email"></span></div>
+        <button type="button" id="logout">Sair</button>
+      </div>
+      <nav class="main-nav" aria-label="Áreas">
+        <button type="button" data-area="editor" aria-pressed="true">Editor</button>
+        <button type="button" data-area="modelos" aria-pressed="false">Meus modelos</button>
+        <button type="button" data-area="perfil" aria-pressed="false">Meu perfil</button>
+      </nav>
+    </div>
+    <div id="view-editor">
+
+    <section class="block" id="sec-modelos">
+      <div class="block-head"><h2>1 · Escolha o modelo</h2><span id="tpl-count"></span></div>
+      <input class="search" id="search" type="text" placeholder="Buscar modelo… ex.: barbeiro, premium, psicóloga" aria-label="Buscar modelo">
+      <div class="filters" id="filters"></div>
+      <div class="tpl-grid" id="tpl-grid"></div>
+      <p class="hint">Cada modelo guarda suas próprias edições neste navegador. Trocar de modelo não apaga o que você já fez nos outros.</p>
+    </section>
+
+    <section class="block" id="sec-editar">
+      <div class="block-head"><h2>2 · Suas informações</h2></div>
+      <div class="field">
+        <label>Foto de perfil</label>
+        <div class="photo-row">
+          <div class="photo-thumb" id="photo-thumb"></div>
+          <div>
+            <button class="btn" id="photo-btn" type="button">Enviar foto</button>
+            <button class="btn danger" id="photo-remove" type="button">Remover</button>
+            <p class="hint">Sem foto, usamos suas iniciais. Nos modelos Premium, sua foto vira a imagem principal do topo. A foto vai embutida no HTML baixado.</p>
+          </div>
+        </div>
+        <input type="file" id="photo-file" accept="image/*" hidden>
+      </div>
+      <div class="field"><label for="f-name">Nome</label><input type="text" id="f-name" autocomplete="off"></div>
+      <div class="row2">
+        <div class="field"><label for="f-handle">@ usuário</label><input type="text" id="f-handle" autocomplete="off"></div>
+        <div class="field"><label for="f-role">Profissão / título</label><input type="text" id="f-role" autocomplete="off"></div>
+      </div>
+      <div class="field"><label for="f-bio">Bio <small>(1 ou 2 frases)</small></label><textarea id="f-bio"></textarea></div>
+      <div class="field"><label for="f-chips">Destaques <small>(separe por vírgula)</small></label><input type="text" id="f-chips" autocomplete="off" placeholder="Ex.: Ansiedade, Autoestima, Online"></div>
+      <div class="field"><label for="f-footer">Rodapé <small>(opcional)</small></label><input type="text" id="f-footer" autocomplete="off" placeholder="Ex.: São Paulo · Atendimento online"></div>
+    </section>
+
+    <section class="block" id="sec-links">
+      <div class="block-head"><h2>3 · Botões e links</h2><span id="link-count"></span></div>
+      <div id="link-list"></div>
+      <button class="btn block" id="add-link" type="button">＋ Adicionar botão</button>
+      <p class="hint">Marque <b>Destaque</b> no botão principal (ex.: WhatsApp). Use as setas para reordenar e o olho para ocultar sem apagar.</p>
+    </section>
+
+    <section class="block" id="sec-conteudo">
+      <div class="block-head"><h2>4 · Conteúdo da página</h2></div>
+      <p class="hint" style="margin:0 0 14px">Sua página é comprida, com várias seções — igual a um mini site. Edite cada parte abaixo; deixe em branco para esconder a seção.</p>
+      <div class="field"><label for="f-about">Sobre mim</label><textarea id="f-about" style="min-height:96px"></textarea></div>
+      <div class="field"><label for="f-services">Serviços <small>(um por linha: Título | descrição)</small></label><textarea id="f-services" style="min-height:110px"></textarea></div>
+      <div class="field"><label for="f-depo">Depoimentos <small>(um por linha: texto | nome)</small></label><textarea id="f-depo" style="min-height:96px"></textarea></div>
+      <div class="field"><label for="f-faq">Dúvidas frequentes <small>(uma por linha: pergunta | resposta)</small></label><textarea id="f-faq" style="min-height:110px"></textarea></div>
+    </section>
+
+    <section class="block" id="sec-aparencia">
+      <div class="block-head"><h2>5 · Aparência</h2></div>
+      <div class="field"><label>Imagem de capa</label>
+        <div class="photo-row">
+          <img id="cover-thumb" alt="" style="width:92px;height:62px;object-fit:contain;border-radius:12px;flex:none">
+          <div>
+            <button class="btn" id="cover-btn" type="button">Trocar imagem</button>
+            <button class="btn" id="cover-reset" type="button">Usar a do modelo</button>
+            <label class="toggle" style="display:flex;margin-top:4px"><input type="checkbox" id="cover-show" checked> Mostrar capa</label>
+          </div>
+        </div>
+        <input type="file" id="cover-file" accept="image/*" hidden>
+      </div>
+      <div class="field"><label>Cor do fundo <small>(geral — a imagem fica solta por cima)</small></label>
+        <div class="swatches" id="bg-swatches"></div>
+        <p class="hint">Troca a cor do fundo inteiro da página. Nos modelos Premium, a foto principal e as imagens dos cards são recortadas e ficam sobrepostas, então acompanham qualquer cor que você escolher.</p>
+        <button class="btn" id="bg-reset" type="button" style="margin-top:10px">Usar cor do modelo</button>
+      </div>
+      <div class="field"><label>Cor de destaque</label><div class="swatches" id="swatches"></div></div>
+      <div class="field"><label>Formato dos botões</label>
+        <div class="seg" id="seg-shape">
+          <button type="button" data-v="pill">Redondo</button>
+          <button type="button" data-v="soft">Suave</button>
+          <button type="button" data-v="square">Quadrado</button>
+        </div>
+      </div>
+      <div class="field"><label>Disposição do topo</label>
+        <div class="seg" id="seg-layout">
+          <button type="button" data-v="center">Centralizado</button>
+          <button type="button" data-v="cover">Capa</button>
+          <button type="button" data-v="left">Lateral</button>
+        </div>
+      </div>
+      <div class="field"><label for="f-font">Fonte do nome</label>
+        <select id="f-font">
+          <option value="">Fonte do modelo</option>
+          <option value="'Playfair Display',serif">Clássica elegante</option>
+          <option value="'Lora',serif">Serifada suave</option>
+          <option value="'Cormorant Garamond',serif">Editorial fina</option>
+          <option value="'Sora',sans-serif">Moderna</option>
+          <option value="'Montserrat',sans-serif">Geométrica</option>
+          <option value="'Archivo',sans-serif">Forte</option>
+          <option value="'Quicksand',sans-serif">Arredondada</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="block" id="sec-publicar">
+      <div class="block-head"><h2>6 · Baixar e publicar</h2></div>
+      <div class="publish-actions">
+        <button class="btn primary" id="download" type="button">⬇ Baixar HTML</button>
+        <button class="btn" id="save-model" type="button">Salvar em “Meus modelos”</button>
+        <div class="two">
+          <button class="btn" id="copy-html" type="button">Copiar código</button>
+          <button class="btn" id="backup" type="button">Backup (JSON)</button>
+        </div>
+        <div class="two">
+          <button class="btn" id="import-btn" type="button">Restaurar backup</button>
+          <button class="btn danger" id="reset" type="button">Restaurar modelo</button>
+        </div>
+        <input type="file" id="import-file" accept="application/json,.json" hidden>
+      </div>
+
+      <ol class="steps">
+        <li><span><b>Baixe o arquivo</b> — ele se chama <b>index.html</b> e já vem completo e único, com capa, foto, textos e links embutidos.</span></li>
+        <li><span><b>No Netlify (mais fácil):</b> entre em app.netlify.com/drop e arraste o <b>index.html</b> para a página. Pronto: seu biolink ganha um endereço gratuito na hora.</span></li>
+        <li><span><b>Na Vercel:</b> em vercel.com, clique em “Add New → Project” e envie o arquivo (ou uma pasta com ele).</span></li>
+        <li><span><b>No GitHub:</b> crie um repositório, envie o <b>index.html</b> e ative em Settings → Pages.</span></li>
+        <li><span><b>Para editar depois:</b> volte aqui, ajuste e baixe de novo, substituindo o arquivo onde você publicou.</span></li>
+      </ol>
+      <p class="hint">Suas edições ficam salvas só neste navegador, neste aparelho. Se limpar os dados do navegador, elas somem — por isso o backup JSON é uma boa ideia.</p>
+    </section>
+    </div><!-- /view-editor -->
+
+    <div id="view-modelos" hidden>
+      <section class="block">
+        <div class="block-head"><h2>Meus modelos</h2><span id="saved-count"></span></div>
+        <p class="hint" style="margin:0 0 14px">Modelos que você salvou para continuar mexendo depois. Tudo fica guardado neste navegador, na sua conta.</p>
+        <div id="saved-list"></div>
+      </section>
+      <section class="block">
+        <div class="block-head"><h2>Favoritos</h2><span id="fav-count"></span></div>
+        <p class="hint" style="margin:0 0 14px">Toque no coração de um modelo na galeria para ele aparecer aqui.</p>
+        <div class="fav-grid" id="fav-list"></div>
+      </section>
+    </div>
+
+    <div id="view-perfil" hidden>
+      <section class="block">
+        <div class="block-head"><h2>Meu perfil</h2></div>
+        <div class="form-error" id="profile-error" role="alert"></div>
+        <div class="form-ok" id="profile-ok"></div>
+        <div class="field"><label for="p-name">Nome</label><input type="text" id="p-name" autocomplete="name"></div>
+        <div class="field"><label for="p-email">E-mail</label><input type="email" id="p-email" autocomplete="email" inputmode="email"></div>
+        <button class="btn primary block" id="profile-save" type="button">Salvar nome e e-mail</button>
+      </section>
+      <section class="block">
+        <div class="block-head"><h2>Alterar senha</h2></div>
+        <div class="field"><label for="p-current">Senha atual</label><input type="password" id="p-current" autocomplete="current-password" placeholder="••••••••"></div>
+        <div class="field"><label for="p-new">Nova senha <small>(mínimo de 8 caracteres)</small></label><input type="password" id="p-new" autocomplete="new-password" placeholder="••••••••"></div>
+        <div class="field"><label for="p-confirm">Confirmar nova senha</label><input type="password" id="p-confirm" autocomplete="new-password" placeholder="Repita a nova senha"></div>
+        <button class="btn block" id="pass-save" type="button">Alterar senha</button>
+        <p class="hint">A senha é guardada apenas com hash neste navegador, nunca em texto puro.</p>
+      </section>
+      <section class="block">
+        <div class="block-head"><h2>Backup da conta</h2></div>
+        <p class="hint" style="margin:0 0 14px">Baixe um arquivo com sua conta e todos os seus modelos. Use ele para restaurar tudo em outro endereço (link público, Vercel), outro navegador ou outro aparelho — na tela de login, em “Já tenho um backup”. Guarde o arquivo em local seguro: ele contém o hash da sua senha.</p>
+        <button class="btn primary block" id="account-backup" type="button">Baixar backup da conta e dos modelos</button>
+        <button class="btn block" id="account-restore" type="button" style="margin-top:10px">Restaurar um backup</button>
+      </section>
+    </div>
+  </aside>
+
+  <main class="stage" id="stage">
+    <div class="stage-bar">
+      <div class="now"><b id="now-name"></b><span id="now-sub"></span></div>
+      <button class="btn" id="save-model-2" type="button">Salvar modelo</button>
+      <button class="btn" id="copy-html-2" type="button">Copiar código</button>
+      <button class="btn primary" id="download-2" type="button">⬇ Baixar HTML</button>
+    </div>
+    <div class="phone">
+      <div class="notch"></div>
+      <div class="phone-screen" id="preview"></div>
+    </div>
+    <p class="stage-hint">Prévia ao vivo — é exatamente assim que o arquivo baixado vai aparecer no celular de quem abrir seu link.</p>
+  </main>
+</div>
+
+<nav class="mobile-bar" aria-label="Navegação do editor">
+  <button type="button" data-go="modelos">Modelos</button>
+  <button type="button" data-go="editar" aria-pressed="true">Editar</button>
+  <button type="button" data-go="preview">Prévia</button>
+  <button type="button" data-go="download" class="dl">⬇ Baixar</button>
+</nav>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* ================= Ícones (SVG simples) ================= */
+var ICONS = {
+  chat:'<path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z"/>',
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  camera:'<rect x="3" y="7" width="18" height="14" rx="2"/><circle cx="12" cy="14" r="3.5"/><path d="M8 7l1.5-3h5L16 7"/>',
+  instagram:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/>',
+  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/>',
+  mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+  pin:'<path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/>',
+  star:'<path d="M12 3l2.7 5.6 6.1.8-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.4l6.1-.8z"/>',
+  play:'<circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5z"/>',
+  doc:'<path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M9 13h6M9 17h6"/>',
+  heart:'<path d="M12 20.5S3.5 15 3.5 9.3A4.8 4.8 0 0 1 12 6a4.8 4.8 0 0 1 8.5 3.3c0 5.7-8.5 11.2-8.5 11.2z"/>',
+  bag:'<path d="M5 8h14l-1.2 13H6.2z"/><path d="M8.5 10V6a3.5 3.5 0 0 1 7 0v4"/>',
+  phone:'<path d="M5 3h4l2 5-2.5 1.5a12 12 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z"/>',
+  book:'<path d="M4 3h13a3 3 0 0 1 3 3v15H7a3 3 0 0 1-3-3z"/><path d="M4 18a3 3 0 0 1 3-3h13"/>',
+  scissors:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 7.8L20 19M8.5 16.2L20 5"/>',
+  home:'<path d="M3 11l9-8 9 8"/><path d="M5 9.5V21h14V9.5"/>',
+  sparkle:'<path d="M12 3l1.8 6.2L20 11l-6.2 1.8L12 19l-1.8-6.2L4 11l6.2-1.8z"/>',
+  arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>'
+};
+var ICON_LABELS = {chat:"Conversa",calendar:"Agenda",camera:"Câmera",instagram:"Instagram",globe:"Site",mail:"E-mail",pin:"Local",star:"Estrela",play:"Vídeo",doc:"Documento",heart:"Coração",bag:"Loja",phone:"Telefone",book:"Livro",scissors:"Tesoura",home:"Casa",sparkle:"Brilho",arrow:"Seta"};
+function iconSvg(name){
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[name]||ICONS.arrow)+'</svg>';
+}
+
+/* ================= Modelos ================= */
+function L(label,sub,url,icon,featured){return {label:label,sub:sub||"",url:url,icon:icon||"arrow",featured:!!featured,visible:true};}
+var WA="https://wa.me/5500000000000", IG="https://instagram.com/seuusuario";
+function PM(id,n){var a=[];for(var i=1;i<=n;i++)a.push("assets/"+id+"-"+i+".webp");return a;}
+function coverAsset(id){return "assets/"+id+(id.indexOf("premium-")===0?".webp":".jpg");}
+var TEMPLATES=[
+{id:"premium-dentista",prof:"Clínica Odontológica",style:"Premium Azul 3D",cat:"Premium",premium:true,layout:"cover",shape:"soft",
+ font:"'Montserrat',sans-serif",body:"'Poppins',sans-serif",headFont:"'Montserrat',sans-serif",
+ pm:{align:"left",cta:"Saiba mais ›",ctaMain:"Chama no Whats"},
+ imgs:PM("premium-dentista",5),
+ cardCols:[["#0f4c9c","#ffffff"],["#eaf4ff","#0a3a7a"],["#f6e3d3","#8a5a3a"],["#1db954","#ffffff"],["#0f4c9c","#ffffff"]],
+ c:{bg:"#062a5e",bg2:"#041c40",surface:"#0a3a7a",text:"#eef6ff",muted:"#a9c8ec",accent:"#1e90ff",accentText:"#ffffff",btn:"#0a3a7a",btnText:"#ffffff",border:"rgba(140,190,255,.3)",card:"#0f4c9c",cardText:"#ffffff",card2:"#eaf4ff",card2Text:"#0a3a7a",pill:"#ffffff",pillText:"#0a3a7a",shade:"#062a5e",heroText:"#ffffff"},
+ alts:["#1e90ff","#1db954","#c9974f","#e0648a","#ffffff"],
+ sec:{about:"Nossa clínica",serv:"Tratamentos",depo:"Pacientes",faq:"Dúvidas frequentes",cta:"Agende sua avaliação",ctaText:"Seu sorriso é seu cartão de visitas. Chame no WhatsApp e garanta seu horário."},
+ d:{name:"Clínica Sorriso",handle:"@clinicasorriso",role:"Odontologia · São Paulo",bio:"Seu sorriso é seu cartão de visitas. Não existe uma segunda chance para causar uma primeira boa impressão.",chips:"Prótese,Implantes,Harmonização",footer:"Em São Paulo · Equipe preparada te aguardando",
+ links:[L("Transforme seu sorriso com prótese dentária","Recupere a confiança para sorrir, comer e viver bem.","https://seusite.com.br","sparkle"),L("Agende a sua consulta","Você pode agendar a sua consulta online, sem sair de casa.",WA,"calendar"),L("Harmonização facial","Realce sua beleza com naturalidade e segurança.","https://seusite.com.br","heart"),L("Fale comigo no WhatsApp","Tire dúvidas e agende seu horário agora mesmo.",WA,"chat",true),L("Nossa localização","Abra no Google Maps e venha nos visitar.","https://maps.google.com","pin")]}},
+{id:"premium-consultora",prof:"Consultora de Imagem",style:"Premium Roxo",cat:"Premium",premium:true,layout:"cover",shape:"pill",
+ font:"'Great Vibes',cursive",body:"'Poppins',sans-serif",headFont:"'Great Vibes',cursive",
+ pm:{align:"left",script:true,scriptCards:true,cta:"Saiba mais ›",ctaMain:"Saiba mais ›"},
+ imgs:PM("premium-consultora",3),
+ c:{bg:"#fbf8fc",bg2:"#f3eaf7",surface:"#ffffff",text:"#4a2358",muted:"#8a6b96",accent:"#8e4a9e",accentText:"#ffffff",btn:"#6d2f7d",btnText:"#ffffff",border:"#ecdff2",card:"#7a357f",cardText:"#ffffff",card2:"#f6eef8",card2Text:"#5b2766",pill:"#c99bd6",pillText:"#3d1747",shade:"#6d2f7d",heroText:"#ffffff"},
+ alts:["#8e4a9e","#c94f72","#4f8ae0","#c9974f","#5aa86b"],
+ sec:{about:"Sobre mim",serv:"Meus serviços",depo:"Clientes",faq:"Dúvidas comuns",cta:"Vamos descobrir suas cores?",ctaText:"Agende sua análise de coloração pessoal e transforme a forma como você se veste."},
+ d:{name:"Juliana Costa",handle:"@julianacosta.imagem",role:"Consultora de imagem",bio:"Descubra as cores e combinações que valorizam você — e monte looks com confiança todos os dias.",chips:"Coloração pessoal,Estilo,Guarda-roupa",footer:"Atendimento online e presencial",
+ links:[L("Descubra sua cartela de cores","Análise de coloração pessoal completa, com cartela digital.",WA,"sparkle",true),L("Guia de combinações","Aprenda a combinar peças, cores e acessórios sem errar.","https://seusite.com.br","book"),L("Transformações de clientes","Veja o antes e depois de quem já passou pela consultoria.",IG,"star")]}},
+{id:"premium-barbeiro",prof:"Barbeiro",style:"Premium Preto & Branco",cat:"Premium",premium:true,layout:"cover",shape:"soft",
+ font:"'Playfair Display',serif",body:"'Montserrat',sans-serif",headFont:"'Playfair Display',serif",
+ pm:{align:"center",upperCards:true,cardFont:"'Anton',sans-serif",cta:"Saiba mais",ctaMain:"Agende seu horário"},
+ imgs:PM("premium-barbeiro",4),
+ c:{bg:"#f7f5f2",bg2:"#ece7df",surface:"#ffffff",text:"#1c1a17",muted:"#6f6a61",accent:"#b07d3c",accentText:"#ffffff",btn:"#232323",btnText:"#ffffff",border:"#e3ddd2",card:"#232323",cardText:"#ffffff",card2:"#2e2a26",card2Text:"#ffffff",pill:"#e8e2d6",pillText:"#232323",shade:"#2a1c10",heroText:"#ffffff"},
+ alts:["#b07d3c","#232323","#8a8f98","#7a2e2e","#2e5e4e"],
+ sec:{about:"Sobre a barbearia",serv:"Serviços do salão",depo:"Clientes",faq:"Dúvidas frequentes",cta:"Estamos esperando você",ctaText:"Reserve seu horário para um corte de cabelo ou barba, sem espera."},
+ d:{name:"Rafael Augusto",handle:"@rafael.augusto.barbeiro",role:"Barbeiro · RJ",bio:"Corte, barba e estilo com horário marcado — acabamento premium e atendimento sem espera.",chips:"Corte,Barba,Degradê",footer:"Rua Alegre, 123 · Cidade, Estado",
+ links:[L("Agende seu corte","Reserve seu horário para um corte de cabelo ou barba.",WA,"calendar",true),L("Estilo e tendências","Mantenha-se atualizado com as últimas tendências em cortes de cabelo e estilos de barba.",IG,"scissors"),L("Serviços do salão","Conheça nossos serviços de corte de cabelo, barba, tratamentos faciais e muito mais.","https://seusite.com.br","star"),L("Estamos esperando","Rua Alegre, 123 — Cidade, Estado, País.","https://maps.google.com","pin")]}},
+{id:"premium-salao",prof:"Salão de Beleza",style:"Premium Preto & Dourado",cat:"Premium",premium:true,layout:"cover",shape:"pill",
+ font:"'Great Vibes',cursive",body:"'Montserrat',sans-serif",headFont:"'Great Vibes',cursive",
+ pm:{align:"center",script:true,cta:"Agende seu horário",ctaMain:"Agende seu horário"},
+ imgs:PM("premium-salao",5),
+ c:{bg:"#121013",bg2:"#1e1a1c",surface:"#1d1a1e",text:"#f7f1e8",muted:"#b8a99a",accent:"#c9974f",accentText:"#241708",btn:"#262126",btnText:"#f7f1e8",border:"#383036",card:"#f3ede4",cardText:"#2a2118",card2:"#241f24",card2Text:"#f7f1e8",pill:"#c9974f",pillText:"#241708",shade:"#121013",heroText:"#ffffff"},
+ alts:["#c9974f","#e06ba8","#a458e0","#58c8e0","#f7f1e8"],
+ sec:{about:"Agende seu atendimento",serv:"Meus serviços",depo:"Clientes",faq:"Dúvidas frequentes",cta:"Agende seu horário",ctaText:"Penteados, coloração, hidratação, alisamento e corte — chame no WhatsApp."},
+ d:{name:"Studio Belle",handle:"@studiobelle",role:"Salão de beleza",bio:"Salão de beleza, cuidando da sua autoestima há 7 anos.",chips:"Penteados,Coloração,Maquiagem",footer:"Agende seu atendimento pelo WhatsApp",
+ links:[L("Escova lisa ou babyliss","R$ 90,00 · Cabelo alinhado e com brilho para qualquer ocasião.",WA,"calendar",true),L("Escova + penteado noiva","R$ 220 · Produção completa para o seu grande dia.",WA,"heart"),L("Maquiagem noiva","R$ 420 · Make profissional que dura a festa inteira.",WA,"sparkle"),L("Manicure","Mão R$ 40 · Pé R$ 40 · Unhas impecáveis toda semana.",WA,"star"),L("Alongamento em fibra","R$ 150 · Unhas longas e naturais, com acabamento perfeito.",WA,"sparkle")]}},
+{id:"premium-mentora",prof:"Mentora Digital",style:"Premium Marrom",cat:"Premium",premium:true,layout:"cover",shape:"pill",
+ font:"'Great Vibes',cursive",body:"'Poppins',sans-serif",headFont:"'Great Vibes',cursive",
+ pm:{align:"center",script:true,scriptCards:true,cta:"Saiba mais ›",ctaMain:"Saiba mais ›"},
+ imgs:PM("premium-mentora",3),
+ c:{bg:"#6e4a38",bg2:"#59392a",surface:"#f7f0e9",text:"#fdf6ef",muted:"#e3cbb8",accent:"#d9b48f",accentText:"#3d2417",btn:"#7d5741",btnText:"#ffffff",border:"rgba(255,255,255,.18)",card:"#f7f0e9",cardText:"#5b3a2a",card2:"#8a6350",card2Text:"#ffffff",pill:"#5b3a2a",pillText:"#ffffff",shade:"#6e4a38",heroText:"#ffffff"},
+ alts:["#d9b48f","#b4633a","#8a5aa8","#5f7261","#fdf6ef"],
+ sec:{about:"Sobre mim",serv:"Meus serviços",depo:"Alunas",faq:"Dúvidas comuns",cta:"Tenho outra dúvida",ctaText:"Me chame no WhatsApp e tire qualquer dúvida sobre cursos e mentorias."},
+ d:{name:"Mariana Duarte",handle:"@marianaduarte.mentora",role:"Mentora digital",bio:"Digite aqui um breve texto de boas-vindas para quem está chegando no seu perfil.",chips:"Mentoria,Cursos,Infoprodutos",footer:"© 2026 Nome e Sobrenome · Todos os direitos reservados",
+ links:[L("Gold Ads","Fale do seu produto e os seus benefícios, o que você oferece.","https://seusite.com.br","sparkle",true),L("Agende aqui","Explique sobre exclusividade, como funciona os horários e etc.",WA,"calendar"),L("Produto","Fale do seu produto de forma breve e objetiva.","https://seusite.com.br/produto","bag")]}},
+{id:"premium-infoprodutora",prof:"Infoprodutora",style:"Premium Vinho & Dourado",cat:"Premium",premium:true,layout:"cover",shape:"pill",
+ font:"'Montserrat',sans-serif",body:"'Poppins',sans-serif",headFont:"'Montserrat',sans-serif",
+ pm:{align:"center",nameUpper:true,cta:"Clique aqui",ctaMain:"Quero saber mais"},
+ imgs:PM("premium-infoprodutora",3),
+ c:{bg:"#4a0f2b",bg2:"#380a20",surface:"#5c1738",text:"#fdf3f7",muted:"#e0b7c9",accent:"#c9a45c",accentText:"#2a1c05",btn:"#5c1738",btnText:"#ffffff",border:"rgba(255,215,160,.25)",card:"#fdf6ee",cardText:"#4a0f2b",card2:"#f3e2d3",card2Text:"#4a0f2b",pill:"#8e2a5c",pillText:"#ffffff",shade:"#4a0f2b",heroText:"#ffffff"},
+ alts:["#c9a45c","#e06ba8","#ffffff","#8e2a5c","#4dd8ff"],
+ sec:{about:"Sobre mim",serv:"Minha mentoria",depo:"Alunas",faq:"Dúvidas frequentes",cta:"Ficou com dúvida? Contato",ctaText:"Para mais informações, me chame no WhatsApp. Quero saber mais!"},
+ d:{name:"Débora Lima",handle:"@deboralima.oficial",role:"Infoprodutora",bio:"Bem-vinda! Este espaço foi pensado para valorizar quem você é e mostrar como pode transformar a vida das suas clientes.",chips:"Cursos,Mentoria,Vendas online",footer:"Minha mentoria · Vagas abertas",
+ links:[L("Dominando o Instagram","Curso completo para crescer e vender pelo Instagram.","https://seusite.com.br/curso","instagram",true),L("Dominando as vendas online","Método validado para vender todos os dias.","https://seusite.com.br/metodo","bag"),L("Destravando as suas vendas","Mentoria para tirar seu negócio do lugar.",WA,"phone")]}},
+{id:"premium-estetica",prof:"Estética Avançada",style:"Premium Rosa",cat:"Premium",premium:true,layout:"cover",shape:"soft",
+ font:"'Montserrat',sans-serif",body:"'Poppins',sans-serif",headFont:"'Montserrat',sans-serif",
+ pm:{align:"center",cta:"Pacotes disponíveis",ctaMain:"Pacotes disponíveis"},
+ imgs:PM("premium-estetica",4),
+ c:{bg:"#fdeef2",bg2:"#fbdce6",surface:"#ffffff",text:"#6d2f42",muted:"#a96a7d",accent:"#d96b8f",accentText:"#ffffff",btn:"#ffffff",btnText:"#6d2f42",border:"#f6ccd9",card:"#f7b8cb",cardText:"#6d2f42",card2:"#ffffff",card2Text:"#6d2f42",pill:"#f28bb0",pillText:"#ffffff",shade:"#fbdce6",heroText:"#6d2f42"},
+ alts:["#d96b8f","#b4633a","#8a5aa8","#d98a4f","#6d2f42"],
+ sec:{about:"Sobre a clínica",serv:"Procedimentos",depo:"Clientes",faq:"Dúvidas",cta:"Entrar em contato",ctaText:"Agende sua avaliação e descubra o procedimento ideal para você."},
+ d:{name:"Dra. Raquel Almeida",handle:"@dra.raquelalmeida",role:"Estética avançada",bio:"Beleza com naturalidade, tecnologia e cuidado em cada detalhe.",chips:"Harmonização,Skincare,Labial",footer:"Rua das Flores, 123 · Bairro Jardim Primavera",
+ links:[L("Micropigmentação labial","Feito de forma rápida, sem dor e com resultado natural.",WA,"heart",true),L("Harmonização facial","Uma pele mais jovem em minutos, sem exageros.",WA,"sparkle"),L("Limpeza de pele","Tudo feito com produtos de alta qualidade.",WA,"star"),L("Nossa localização","Estamos localizados na Rua das Flores, 123, Bairro Jardim Primavera, Cidade dos Sonhos.","https://maps.google.com","pin")]}},
+{id:"premium-confeiteira",prof:"Confeiteira",style:"Premium Rosa Doce",cat:"Premium",premium:true,layout:"cover",shape:"soft",
+ font:"'Great Vibes',cursive",body:"'Poppins',sans-serif",headFont:"'Great Vibes',cursive",
+ pm:{align:"center",script:true,cta:"Saiba mais",ctaMain:"Encomendar agora"},
+ imgs:PM("premium-confeiteira",4),
+ c:{bg:"#fbe9ec",bg2:"#f7d7de",surface:"#ffffff",text:"#6d2f3a",muted:"#a96a76",accent:"#c94f6d",accentText:"#ffffff",btn:"#ffffff",btnText:"#6d2f3a",border:"#f2ccd4",card:"#ffffff",cardText:"#7a3040",card2:"#fbdce2",card2Text:"#7a3040",pill:"#c94f6d",pillText:"#ffffff",shade:"#f7d7de",heroText:"#6d2f3a"},
+ alts:["#c94f6d","#e08a3d","#8a5aa8","#5aa86b","#6d2f3a"],
+ sec:{about:"Sobre mim",serv:"Delícias sob encomenda",depo:"Clientes",faq:"Tem alguma dúvida?",cta:"Entrar em contato",ctaText:"Faça seu pedido ou tire suas dúvidas de forma rápida e prática pelo WhatsApp."},
+ d:{name:"Ana Silva",handle:"@anasilva.confeiteira",role:"Confeitaria artesanal",bio:"Confeiteira especialista em bolos, doces e cupcakes decorados.",chips:"Bolos,Doces personalizados,Cupcakes",footer:"Telefone (12) 98765-4321 · Rua das Delícias, 456",
+ links:[L("Encomendar bolos","Bolos personalizados para tornar seus momentos ainda mais especiais.",WA,"heart",true),L("Doces personalizados","Delícias feitas com carinho, perfeitas para qualquer ocasião.",WA,"sparkle"),L("Catálogo de delícias","Veja todos os modelos disponíveis e escolha o seu favorito.","https://seusite.com.br/catalogo","book"),L("Falar no WhatsApp","Faça seu pedido ou tire suas dúvidas de forma rápida e prática.",WA,"chat")]}},
+{id:"premium-social-media",prof:"Social Media",style:"Premium Neon",cat:"Premium",premium:true,layout:"cover",shape:"soft",
+ font:"'Archivo',sans-serif",body:"'Archivo',sans-serif",headFont:"'Archivo',sans-serif",
+ pm:{align:"center",cta:"Clique aqui",ctaMain:"Iniciar conversa"},
+ imgs:PM("premium-social-media",4),
+ cardCols:[["#33103d","#ffffff"],["#4338ca","#ffffff"],["#23272a","#ffffff"],["#0d2b18","#ffffff"]],
+ c:{bg:"#0a0a0c",bg2:"#16161a",surface:"#1c1c21",text:"#f5f5f7",muted:"#a7a7b3",accent:"#22c55e",accentText:"#06240f",btn:"#222228",btnText:"#ffffff",border:"#2e2e36",card:"#33103d",cardText:"#ffffff",card2:"#4338ca",card2Text:"#ffffff",pill:"#22c55e",pillText:"#06240f",shade:"#0a0a0c",heroText:"#ffffff"},
+ alts:["#22c55e","#ff5da2","#4dd8ff","#ffcf4d","#8b5cf6"],
+ sec:{about:"Sobre mim",serv:"Meus principais links",depo:"Clientes",faq:"Dúvidas frequentes",cta:"Suporte via WhatsApp",ctaText:"Suporte exclusivo para membros dos nossos treinamentos. Inicie a conversa agora."},
+ d:{name:"João Pedro",handle:"@joaopedro.socialmedia",role:"Social Media",bio:"Te ajudo a conquistar seu espaço no Marketing Digital com estratégias simples, porém eficazes.",chips:"Social media,Design,Marketing",footer:"Conheça e contrate meus serviços",
+ links:[L("Comunidade Social Media Elite","Fature de 5 a 10 mil reais por mês de forma segura e previsível.","https://seusite.com.br/comunidade","star"),L("Curso dominando o Canva","Aprenda de uma vez a dominar o Canva e crie designs profissionais.","https://seusite.com.br/curso","sparkle"),L("Orçamentos — conheça nossos serviços","Criatividade e qualidade para a sua marca.",WA,"doc"),L("Suporte via WhatsApp","Suporte exclusivo para membros dos nossos treinamentos.",WA,"chat",true)]}},
+{id:"premium-barbearia",prof:"Barbearia",style:"Premium Marrom & Preto",cat:"Premium",premium:true,layout:"cover",shape:"soft",
+ font:"'Playfair Display',serif",body:"'Montserrat',sans-serif",headFont:"'Playfair Display',serif",
+ pm:{align:"center",cardFont:"'Playfair Display',serif",cta:"Saiba mais",ctaMain:"Agende seu horário"},
+ imgs:PM("premium-barbearia",4),
+ c:{bg:"#0d0b09",bg2:"#1a140e",surface:"#1d1712",text:"#f5ead9",muted:"#b3a18a",accent:"#c9974f",accentText:"#241708",btn:"#241b12",btnText:"#f5ead9",border:"#3a2d1e",card:"#3a2c1e",cardText:"#f5ead9",card2:"#241a10",card2Text:"#f5ead9",pill:"#c9974f",pillText:"#241708",shade:"#0d0b09",heroText:"#ffffff"},
+ alts:["#c9974f","#f5ead9","#8a5a3a","#7a2e2e","#2e5e4e"],
+ sec:{about:"A barbearia",serv:"Serviços barbearia",depo:"Clientes",faq:"Dúvidas frequentes",cta:"Agende seu corte",ctaText:"Reserve seu horário para um corte de cabelo ou barba, sem espera."},
+ d:{name:"Victor Almeida",handle:"@victoralmeida.barbeiro",role:"Barbeiro",bio:"Barba, cabelo e atitude em um só lugar, sem espera e com atendimento premium.",chips:"Corte,Barba,Promoções",footer:"Atendimento premium · Horário marcado",
+ links:[L("Agende seu corte","Reserve seu horário para um corte de cabelo ou barba.",WA,"calendar",true),L("Estilo e tendências","Mantenha-se atualizado com as últimas tendências em cortes de cabelo e estilos de barba.",IG,"scissors"),L("Serviços barbearia","Conheça nossos serviços de corte de cabelo, barba, tratamentos faciais e muito mais.","https://seusite.com.br","star"),L("Promoções exclusivas","Fique por dentro de nossas promoções especiais e descontos.",WA,"sparkle")]}},
+{id:"premium-restaurante",prof:"Restaurante",style:"Premium Sabor",cat:"Premium",premium:true,layout:"cover",shape:"soft",
+ font:"'Montserrat',sans-serif",body:"'Poppins',sans-serif",headFont:"'Montserrat',sans-serif",
+ pm:{align:"center",cta:"Saiba mais",ctaMain:"Fazer pedido"},
+ imgs:PM("premium-restaurante",5),
+ cardCols:[["#fdf0d5","#0f5e63"],["#f59e6c","#ffffff"],["#fdf0d5","#0f5e63"],["#d92323","#ffffff"],["#d92323","#ffffff"]],
+ c:{bg:"#171008",bg2:"#241708",surface:"#2a1d10",text:"#fdf6ec",muted:"#cbb59a",accent:"#f2b705",accentText:"#2a1c05",btn:"#2a1d10",btnText:"#fdf6ec",border:"#453218",card:"#fdf0d5",cardText:"#5b3a10",card2:"#f59e6c",card2Text:"#ffffff",pill:"#0f5e63",pillText:"#ffffff",shade:"#171008",heroText:"#ffffff"},
+ alts:["#f2b705","#d92323","#0f5e63","#f59e6c","#5aa86b"],
+ sec:{about:"Nossa casa",serv:"Aproveite e peça também",depo:"Clientes",faq:"Dúvidas frequentes",cta:"Ficou com dúvidas?",ctaText:"Me chama no WhatsApp e faça seu pedido agora mesmo."},
+ d:{name:"Restaurante da Vovó",handle:"@restaurantedavovo",role:"Comida caseira",bio:"Traga sua família e crie momentos agradáveis — eles merecem esse cuidado. Cada mordida, uma lembrança.",chips:"Almoço,Marmitas fitness,Delivery",footer:"Rua das Flores, 123 · Bairro Jardim Primavera",
+ links:[L("Cardápio virtual","Explore nosso cardápio diversificado e encontre suas refeições favoritas.","https://seusite.com.br/cardapio","book"),L("Marmitas fitness","A partir de R$ 19. Conheça nossos kits e cardápios pelo WhatsApp.",WA,"heart"),L("Reserve sua mesa","Garanta seu lugar em nosso restaurante reservando uma mesa facilmente.",WA,"calendar"),L("Delivery direto na sua casa!","Peça agora no iFood: rápido e fácil.","https://seusite.com.br/delivery","bag",true),L("Nossa localização","Estamos localizados na Rua das Flores, 123, Bairro Jardim Primavera, Cidade dos Sonhos.","https://maps.google.com","pin")]}},
+{id:"premium-pizzaria",prof:"Pizzaria",style:"Premium Vermelho",cat:"Premium",premium:true,layout:"cover",shape:"soft",
+ font:"'Anton',sans-serif",body:"'Montserrat',sans-serif",headFont:"'Anton',sans-serif",
+ pm:{align:"center",nameUpper:true,upperCards:true,cardFont:"'Anton',sans-serif",cta:"Saiba mais",ctaMain:"Faça seu pedido"},
+ imgs:PM("premium-pizzaria",4),
+ c:{bg:"#140606",bg2:"#260a0a",surface:"#2b0f0f",text:"#fdf3ec",muted:"#d8b3a3",accent:"#37b24d",accentText:"#ffffff",btn:"#2b0f0f",btnText:"#fdf3ec",border:"#4a1a1a",card:"#c81e1e",cardText:"#ffffff",card2:"#a81616",card2Text:"#ffffff",pill:"#37b24d",pillText:"#ffffff",shade:"#140606",heroText:"#ffffff"},
+ alts:["#37b24d","#f2b705","#c81e1e","#ffffff","#f59e6c"],
+ sec:{about:"Nossa pizzaria",serv:"Peça pelo app",depo:"Clientes",faq:"Ficou com alguma dúvida?",cta:"Nos chame no WhatsApp",ctaText:"Faça seu pedido agora e receba sua pizza quentinha em casa."},
+ d:{name:"Pizzaria da Casa",handle:"@pizzariadacasa",role:"Pizzas e massas",bio:"Pizza artesanal, massa fresquinha e aquele queijo que estica. Peça e comprove!",chips:"Delivery,Retirada,Reservas",footer:"Aberto todos os dias · Peça pelo WhatsApp",
+ links:[L("Reservar mesa","Garanta seu lugar e venha saborear com a família.",WA,"calendar"),L("Faça seu pedido","Escolha seus sabores favoritos e peça agora mesmo.",WA,"bag",true),L("Nossa localização","Veja como chegar e venha nos visitar.","https://maps.google.com","pin"),L("Delivery rápido","Entrega quentinha na sua casa, peça pelo app.","https://seusite.com.br/delivery","phone")]}},
+{id:"psicologa",prof:"Psicóloga",style:"Sereno",cat:"Saúde",layout:"center",shape:"pill",
+ font:"'Lora',serif",body:"'Poppins',sans-serif",
+ c:{bg:"#eef3ec",bg2:"#dfe9dc",surface:"#ffffff",text:"#2c3a2e",muted:"#6d7d6e",accent:"#5f8266",accentText:"#ffffff",btn:"#ffffff",btnText:"#2c3a2e",border:"#d5e0d2"},
+ alts:["#5f8266","#7a6a9b","#b07d62","#4e7d8a","#a35d7a"],
+ d:{name:"Dra. Ana Clara",handle:"@ana.clara.psi",role:"Psicóloga · CRP 00/00000",bio:"Um espaço seguro para cuidar da sua mente, no seu ritmo. Atendimento online para todo o Brasil.",chips:"Ansiedade,Autoestima,Relacionamentos",footer:"Atendimento online · Seg a Sex",
+ links:[L("Agendar primeira conversa","Sem compromisso",WA,"calendar",true),L("Falar no WhatsApp","Resposta em horário comercial",WA,"chat"),L("Como funciona a terapia","Perguntas frequentes","https://seusite.com.br","heart"),L("Instagram","Conteúdo sobre saúde mental",IG,"instagram")]}},
+{id:"nutricionista",prof:"Nutricionista",style:"Fresco",cat:"Saúde",layout:"cover",shape:"pill",
+ font:"'Montserrat',sans-serif",body:"'Poppins',sans-serif",
+ c:{bg:"#f4f9ec",bg2:"#e2f0cd",surface:"#ffffff",text:"#24351a",muted:"#68795a",accent:"#6aa84f",accentText:"#ffffff",btn:"#ffffff",btnText:"#24351a",border:"#dce8c8"},
+ alts:["#6aa84f","#e07a3f","#3f9d8a","#d94f70","#8a6bc9"],
+ d:{name:"Mariana Lopes",handle:"@mari.nutri",role:"Nutricionista · CRN 00000",bio:"Emagrecimento sem dieta maluca: plano alimentar de verdade, feito para a sua rotina.",chips:"Emagrecimento,Reeducação alimentar,Online",footer:"Consultas online e presenciais",
+ links:[L("Quero minha consulta","Vagas do mês abertas",WA,"calendar",true),L("E-book gratuito","7 dias de cardápio simples","https://seusite.com.br/ebook","book"),L("Meus resultados","Antes e depois de pacientes",IG,"star"),L("Instagram","Receitas toda semana",IG,"instagram")]}},
+{id:"advogado",prof:"Advogado(a)",style:"Clássico",cat:"Negócios",layout:"left",shape:"soft",
+ font:"'Playfair Display',serif",body:"'DM Sans',sans-serif",
+ c:{bg:"#10182b",bg2:"#1a2440",surface:"#182238",text:"#f2ead8",muted:"#a9b0c4",accent:"#c9a45c",accentText:"#141a2c",btn:"#1d2947",btnText:"#f2ead8",border:"#2c3a5e"},
+ alts:["#c9a45c","#8fa8c8","#b0764f","#7fb069","#c9c9c9"],
+ d:{name:"Dr. Ricardo Almeida",handle:"@ricardo.almeida.adv",role:"Advogado · OAB/SP 000.000",bio:"Defesa dos seus direitos com estratégia e clareza, do primeiro atendimento à decisão final.",chips:"Trabalhista,Previdenciário,Contratos",footer:"Escritório em São Paulo · Online p/ todo o Brasil",
+ links:[L("Falar com o escritório","Primeira análise do caso",WA,"chat",true),L("Áreas de atuação","Conheça os serviços","https://seusite.com.br","doc"),L("Agendar reunião","Online ou presencial",WA,"calendar"),L("Instagram","Direitos explicados sem juridiquês",IG,"instagram")]}},
+{id:"professor",prof:"Professor(a)",style:"Caderno",cat:"Educação",layout:"left",shape:"soft",
+ font:"'Sora',sans-serif",body:"'Poppins',sans-serif",
+ c:{bg:"#eef4ff",bg2:"#dbe8ff",surface:"#ffffff",text:"#1c2b4a",muted:"#5d6f92",accent:"#2f6df6",accentText:"#ffffff",btn:"#ffffff",btnText:"#1c2b4a",border:"#cfdef8"},
+ alts:["#2f6df6","#f2a007","#e04f7a","#12a594","#7a4fd0"],
+ d:{name:"Prof. Camila Duarte",handle:"@prof.camila",role:"Professora de Matemática",bio:"Matemática sem medo: aulas claras, exercícios comentados e revisão para ENEM e concursos.",chips:"ENEM,Concursos,Aulas particulares",footer:"Aulas online ao vivo",
+ links:[L("Turma de revisão ENEM","Inscrições abertas",WA,"book",true),L("Aulas particulares","Horários disponíveis",WA,"calendar"),L("Canal no YouTube","Aulas gratuitas toda semana","https://youtube.com/@seucanal","play"),L("Instagram","Questões comentadas",IG,"instagram")]}},
+{id:"fotografo",prof:"Fotógrafo(a)",style:"Galeria",cat:"Criativo",layout:"cover",shape:"square",
+ font:"'Bebas Neue',sans-serif",body:"'Archivo',sans-serif",
+ c:{bg:"#0e0e10",bg2:"#1d1d20",surface:"#17171a",text:"#f5f2ea",muted:"#a3a099",accent:"#e8b34b",accentText:"#17130a",btn:"#1c1c1f",btnText:"#f5f2ea",border:"#2e2e33"},
+ alts:["#e8b34b","#f5f2ea","#e04f4f","#4fa8e0","#9be04f"],
+ d:{name:"Lucas Prado",handle:"@lucasprado.foto",role:"Fotógrafo de casamentos e ensaios",bio:"Histórias reais, luz natural e direção leve. Registrando o seu dia do jeito que ele aconteceu.",chips:"Casamentos,Ensaios,Eventos",footer:"Base em Curitiba · Viajo para todo o Brasil",
+ links:[L("Pedir orçamento","Data e local do evento",WA,"camera",true),L("Portfólio completo","Casamentos e ensaios","https://seusite.com.br","star"),L("Instagram","Trabalhos recentes",IG,"instagram"),L("E-mail","contato@seusite.com.br","mailto:contato@seusite.com.br","mail")]}},
+{id:"personal-m",prof:"Personal Trainer · Masculino",style:"Energia",cat:"Saúde",layout:"center",shape:"pill",
+ font:"'Archivo',sans-serif",body:"'Archivo',sans-serif",
+ c:{bg:"#0d0f0a",bg2:"#1a2013",surface:"#161a12",text:"#f4f7ec",muted:"#a8b39a",accent:"#b8e62e",accentText:"#141a08",btn:"#1c2216",btnText:"#f4f7ec",border:"#2c3524"},
+ alts:["#b8e62e","#ff6b2e","#2ee6c8","#ffe02e","#ff2e7a"],
+ d:{name:"Rafael Costa",handle:"@rafa.personal",role:"Personal Trainer · CREF 000000",bio:"Treino e acompanhamento para você sair do zero e não parar mais. Presencial e consultoria online.",chips:"Hipertrofia,Emagrecimento,Consultoria online",footer:"Academia parceira + online",
+ links:[L("Começar agora","Avaliação gratuita",WA,"sparkle",true),L("Consultoria online","Treino + dieta + suporte","https://seusite.com.br","globe"),L("Resultados dos alunos","Veja as evoluções",IG,"star"),L("Instagram","Treinos e dicas diárias",IG,"instagram")]}},
+{id:"personal-f",prof:"Personal Trainer · Feminino",style:"Impulso",cat:"Saúde",layout:"cover",shape:"pill",
+ font:"'Archivo',sans-serif",body:"'Poppins',sans-serif",
+ c:{bg:"#2a1220",bg2:"#471c36",surface:"#38182c",text:"#fdf0f5",muted:"#d8a9bf",accent:"#ff5d8f",accentText:"#2a0a18",btn:"#421f35",btnText:"#fdf0f5",border:"#5c2c49"},
+ alts:["#ff5d8f","#ffb35d","#c95dff","#5dd8ff","#fdf0f5"],
+ d:{name:"Camila Torres",handle:"@camila.personal",role:"Personal Trainer · CREF 000000",bio:"Força, autoestima e constância: treinos pensados para mulheres reais, com rotina real.",chips:"Glúteos e pernas,Emagrecimento,Consultoria online",footer:"Presencial e online · Todos os níveis",
+ links:[L("Começar agora","Avaliação gratuita",WA,"sparkle",true),L("Consultoria online","Treino + acompanhamento","https://seusite.com.br","globe"),L("Resultados das alunas","Veja as evoluções",IG,"star"),L("Instagram","Treinos toda semana",IG,"instagram")]}},
+{id:"dentista",prof:"Dentista",style:"Clean",cat:"Saúde",layout:"center",shape:"pill",
+ font:"'Montserrat',sans-serif",body:"'Poppins',sans-serif",
+ c:{bg:"#ecf7f7",bg2:"#d7eeee",surface:"#ffffff",text:"#173a3d",muted:"#5d7d80",accent:"#1299a8",accentText:"#ffffff",btn:"#ffffff",btnText:"#173a3d",border:"#c9e4e6"},
+ alts:["#1299a8","#2f6df6","#e07ab0","#12a594","#7a6a9b"],
+ d:{name:"Dra. Beatriz Melo",handle:"@dra.beatriz.melo",role:"Cirurgiã-dentista · CRO 00000",bio:"Sorriso saudável sem dor e sem pressa. Clareamento, implantes e harmonização com naturalidade.",chips:"Clareamento,Implantes,Harmonização",footer:"Clínica no centro · Estacionamento no local",
+ links:[L("Agendar avaliação","Horários desta semana",WA,"calendar",true),L("Tratamentos e valores","Tabela transparente","https://seusite.com.br","doc"),L("Como chegar","Endereço da clínica","https://maps.google.com","pin"),L("Instagram","Sorrisos reais",IG,"instagram")]}},
+{id:"arquiteta",prof:"Arquiteta(o)",style:"Ateliê",cat:"Criativo",layout:"left",shape:"square",
+ font:"'Cormorant Garamond',serif",body:"'DM Sans',sans-serif",
+ c:{bg:"#f3efe9",bg2:"#e7ded2",surface:"#fbf9f5",text:"#33302a",muted:"#857c6e",accent:"#b4633a",accentText:"#fff7f0",btn:"#fbf9f5",btnText:"#33302a",border:"#ddd2c2"},
+ alts:["#b4633a","#5f7261","#33302a","#a8894f","#6d7f96"],
+ d:{name:"Fernanda Reis",handle:"@fernandareis.arq",role:"Arquiteta e designer de interiores",bio:"Projetos que unem beleza e vida real: casas pensadas para o jeito que você mora.",chips:"Residencial,Interiores,Reformas",footer:"Projetos online para todo o Brasil",
+ links:[L("Pedir um orçamento","Conte sobre seu projeto",WA,"home",true),L("Portfólio","Projetos entregues","https://seusite.com.br","star"),L("Instagram","Bastidores e inspirações",IG,"instagram"),L("E-mail","contato@seusite.com.br","mailto:contato@seusite.com.br","mail")]}},
+{id:"designer",prof:"Designer",style:"Criativo",cat:"Criativo",layout:"center",shape:"soft",
+ font:"'Sora',sans-serif",body:"'DM Sans',sans-serif",
+ c:{bg:"#221a4d",bg2:"#4a2a8f",surface:"rgba(255,255,255,.10)",text:"#f4f1ff",muted:"#c6bdf0",accent:"#ffcf4d",accentText:"#2a1e05",btn:"rgba(255,255,255,.12)",btnText:"#f4f1ff",border:"rgba(255,255,255,.22)"},
+ alts:["#ffcf4d","#ff6bb5","#4dd8ff","#8dff57","#ffffff"],
+ d:{name:"Thiago Nunes",handle:"@thiago.design",role:"Designer gráfico e de marcas",bio:"Identidades visuais que fazem sua marca ser lembrada — e escolhida. Social media e branding.",chips:"Branding,Social media,Logotipos",footer:"Atendimento 100% online",
+ links:[L("Pedir orçamento","Respondo no mesmo dia",WA,"sparkle",true),L("Portfólio","Marcas que já criei","https://seusite.com.br","star"),L("Instagram","Trabalhos e bastidores",IG,"instagram"),L("Behance","Projetos completos","https://behance.net/seuusuario","globe")]}},
+{id:"maquiadora",prof:"Maquiadora",style:"Glam",cat:"Beleza",layout:"cover",shape:"pill",
+ font:"'Playfair Display',serif",body:"'Poppins',sans-serif",
+ c:{bg:"#fdf1f2",bg2:"#f9dde2",surface:"#ffffff",text:"#47242e",muted:"#9a6b76",accent:"#c94f72",accentText:"#ffffff",btn:"#ffffff",btnText:"#47242e",border:"#f2ccd4"},
+ alts:["#c94f72","#b4633a","#8a5aa8","#d98a4f","#47242e"],
+ d:{name:"Juliana Prado",handle:"@ju.prado.makeup",role:"Maquiadora profissional",bio:"Beleza que dura a festa inteira, com acabamento leve e do seu jeito. Noivas, formandas e eventos.",chips:"Noivas,Formaturas,Produção completa",footer:"Atendo a domicílio",
+ links:[L("Reservar minha data","Agenda de fim de semana",WA,"calendar",true),L("Tabela de serviços","Make, cabelo e pacotes","https://seusite.com.br","doc"),L("Instagram","Antes e depois",IG,"instagram"),L("Curso de automaquiagem","Turmas mensais",WA,"sparkle")]}},
+{id:"cabeleireira",prof:"Cabeleireira / Studio",style:"Studio",cat:"Beleza",layout:"left",shape:"soft",
+ font:"'Montserrat',sans-serif",body:"'Poppins',sans-serif",
+ c:{bg:"#241423",bg2:"#3a1f3c",surface:"#301c31",text:"#f7ecf5",muted:"#c4a8c2",accent:"#e0a458",accentText:"#2a1a08",btn:"#382138",btnText:"#f7ecf5",border:"#4a2c4c"},
+ alts:["#e0a458","#e06ba8","#a458e0","#58c8e0","#f7ecf5"],
+ d:{name:"Studio Bella Hair",handle:"@studiobellahair",role:"Cabelo · Cor · Tratamento",bio:"Mechas, corte e tratamento com diagnóstico capilar gratuito. Seu cabelo do jeito que você sonhou.",chips:"Mechas,Corte,Progressiva",footer:"Ter a Sáb · 9h às 19h",
+ links:[L("Agendar horário","Escolha o melhor dia",WA,"scissors",true),L("Serviços e valores","Tabela completa","https://seusite.com.br","doc"),L("Como chegar","Endereço do studio","https://maps.google.com","pin"),L("Instagram","Transformações reais",IG,"instagram")]}},
+{id:"corretor",prof:"Corretor de Imóveis",style:"Prime",cat:"Negócios",layout:"cover",shape:"soft",
+ font:"'Montserrat',sans-serif",body:"'DM Sans',sans-serif",
+ c:{bg:"#0f1e33",bg2:"#1c3557",surface:"#16283f",text:"#f0f4fa",muted:"#a5b6cc",accent:"#d9a441",accentText:"#1c1405",btn:"#1a2f4a",btnText:"#f0f4fa",border:"#2a4568"},
+ alts:["#d9a441","#4fa8e0","#3ecf8e","#f0f4fa","#e07a3f"],
+ d:{name:"André Vieira",handle:"@andre.vieira.imoveis",role:"Corretor de imóveis · CRECI 00000",bio:"Compra, venda e investimento com curadoria de verdade: só te mostro imóvel que faz sentido para você.",chips:"Alto padrão,Investimento,Lançamentos",footer:"Atendimento em toda a região metropolitana",
+ links:[L("Falar no WhatsApp","Atendimento rápido",WA,"chat",true),L("Imóveis disponíveis","Catálogo atualizado","https://seusite.com.br","home"),L("Avaliar meu imóvel","Avaliação gratuita",WA,"star"),L("Instagram","Tours e novidades",IG,"instagram")]}},
+{id:"coach",prof:"Coach / Mentora",style:"Ascensão",cat:"Negócios",layout:"center",shape:"pill",
+ font:"'Sora',sans-serif",body:"'DM Sans',sans-serif",
+ c:{bg:"#141b3d",bg2:"#27306e",surface:"rgba(255,255,255,.09)",text:"#eef0ff",muted:"#b3baf0",accent:"#ff8a3d",accentText:"#2a1503",btn:"rgba(255,255,255,.11)",btnText:"#eef0ff",border:"rgba(255,255,255,.2)"},
+ alts:["#ff8a3d","#ffd23d","#4dd8ff","#ff5d8f","#8dff57"],
+ d:{name:"Patrícia Gomes",handle:"@patricia.gomes",role:"Mentora de negócios digitais",bio:"Ajudo mulheres a transformarem conhecimento em renda, com método e sem promessa milagrosa.",chips:"Mentoria,Infoprodutos,Posicionamento",footer:"Turmas e mentorias online",
+ links:[L("Aplicar para a mentoria","Vagas limitadas",WA,"sparkle",true),L("Aula gratuita","O mapa dos primeiros 10k","https://seusite.com.br/aula","play"),L("Depoimentos","Histórias de alunas",IG,"star"),L("Instagram","Conteúdo diário",IG,"instagram")]}},
+{id:"confeiteira",prof:"Confeiteira",style:"Doce",cat:"Negócios",layout:"center",shape:"pill",
+ font:"'Quicksand',sans-serif",body:"'Quicksand',sans-serif",
+ c:{bg:"#fff5ec",bg2:"#ffe4d1",surface:"#ffffff",text:"#4a2c1e",muted:"#a0765f",accent:"#e0648a",accentText:"#ffffff",btn:"#ffffff",btnText:"#4a2c1e",border:"#f6d9c4"},
+ alts:["#e0648a","#e08a3d","#8a5aa8","#5aa86b","#4a2c1e"],
+ d:{name:"Doçuras da Gabi",handle:"@docurasdagabi",role:"Confeitaria artesanal",bio:"Bolos e doces feitos sob encomenda, com ingredientes de verdade e aquele capricho de festa.",chips:"Bolos de festa,Doces finos,Kits",footer:"Encomendas com 3 dias de antecedência",
+ links:[L("Fazer encomenda","Peça pelo WhatsApp",WA,"heart",true),L("Cardápio e preços","Sabores e tamanhos","https://seusite.com.br","doc"),L("Instagram","Bolos da semana",IG,"instagram"),L("Como retirar","Endereço e horários","https://maps.google.com","pin")]}},
+{id:"veterinaria",prof:"Veterinária / Pet",style:"Acolhedor",cat:"Saúde",layout:"left",shape:"pill",
+ font:"'Quicksand',sans-serif",body:"'Poppins',sans-serif",
+ c:{bg:"#eaf6f3",bg2:"#d2ece4",surface:"#ffffff",text:"#1e3a34",muted:"#5f7f76",accent:"#0e9f8a",accentText:"#ffffff",btn:"#ffffff",btnText:"#1e3a34",border:"#c4e2d9"},
+ alts:["#0e9f8a","#f2994a","#4f8ae0","#e0648a","#7a6a9b"],
+ d:{name:"Dra. Laura Mendes",handle:"@dra.laura.vet",role:"Médica veterinária",bio:"Cuidado com carinho para cães e gatos: consultas, vacinas e acompanhamento em todas as fases.",chips:"Consultas,Vacinas,Cirurgias",footer:"Clínica e atendimento domiciliar",
+ links:[L("Agendar consulta","Horários da semana",WA,"calendar",true),L("Emergência","Plantão pelo WhatsApp",WA,"phone"),L("Serviços","Banho, tosa e exames","https://seusite.com.br","heart"),L("Instagram","Pacientes fofos",IG,"instagram")]}}
+];
+
+/* Conteúdo longo padrão de cada modelo (sobre, serviços, depoimentos, dúvidas) */
+var SECTIONS={
+psicologa:{about:"Sou psicóloga há mais de 8 anos e acredito que terapia é um encontro: um espaço onde você pode falar sem medo de julgamento e, aos poucos, entender seus padrões, suas dores e suas forças.\n\nAtendo adultos de forma online, com sigilo absoluto e um plano construído junto com você, sessão a sessão.",
+serv:"Terapia individual | Sessões online de 50 minutos, semanais ou quinzenais\nAnsiedade e estresse | Ferramentas práticas para lidar com crises e preocupações\nAutoestima e relacionamentos | Reconstrução da confiança e de vínculos mais saudáveis",
+depo:"Pela primeira vez me senti realmente ouvida. Em poucos meses, minha ansiedade diminuiu muito. | Mariana, 32 anos\nO atendimento online facilitou demais minha rotina. Recomendo de olhos fechados. | Carlos, 41 anos",
+faq:"A primeira conversa é gratuita? | Sim. É um bate-papo de até 20 minutos para nos conhecermos, sem compromisso.\nVocê atende por convênio? | Atendo particular e emito recibo para você pedir reembolso ao seu plano.\nAs sessões são sigilosas? | Totalmente. O sigilo é garantido pelo código de ética da psicologia."},
+nutricionista:{about:"Nutrição, para mim, não é sobre proibição: é sobre aprender a comer bem dentro da vida que você já tem. Nada de cardápio impossível ou passar fome.\n\nMonto seu plano a partir da sua rotina, do seu bolso e dos alimentos que você gosta — e acompanho você de perto até o resultado virar hábito.",
+serv:"Consulta completa | Avaliação, medidas e plano alimentar personalizado\nAcompanhamento mensal | Ajustes, suporte no WhatsApp e novas estratégias\nReeducação alimentar | Aprenda a montar seu prato em qualquer situação",
+depo:"Perdi 9 kg em 4 meses comendo de tudo um pouco. Nunca imaginei que seria leve assim. | Juliana, 29 anos\nFinalmente entendi o que funciona para o meu corpo. O suporte dela faz toda a diferença. | Roberto, 45 anos",
+faq:"Preciso cortar tudo que gosto? | Não. Trabalhamos com equilíbrio e porções, sem terrorismo nutricional.\nA consulta pode ser online? | Pode, com o mesmo plano e acompanhamento da presencial.\nEm quanto tempo vejo resultado? | A maioria sente diferença já nas primeiras 3 a 4 semanas."},
+advogado:{about:"Há mais de 12 anos defendo pessoas e empresas com uma convicção: cliente bem informado toma decisões melhores. Por isso, explico cada etapa do seu caso em linguagem simples, sem juridiquês.\n\nDo primeiro atendimento à decisão final, você sabe exatamente onde está, quais são os riscos e qual é a estratégia.",
+serv:"Direito trabalhista | Verbas rescisórias, horas extras e acordos\nDireito previdenciário | Aposentadorias, benefícios negados e revisões\nContratos e empresas | Análise, elaboração e assessoria preventiva",
+depo:"Meu benefício tinha sido negado duas vezes. Com o Dr. Ricardo, consegui me aposentar. | Dona Marta, 63 anos\nClareza total do início ao fim. Sempre soube o que estava acontecendo no meu processo. | Felipe, empresário",
+faq:"A primeira análise é gratuita? | Sim, analiso seu caso e explico os caminhos possíveis sem custo.\nVocês atendem online? | Sim, atendemos todo o Brasil por videochamada.\nComo são os honorários? | Tudo é definido em contrato antes de começar, sem surpresas."},
+professor:{about:"Ensino matemática há 10 anos e já ajudei centenas de alunos a passarem no ENEM e em concursos — muitos que diziam odiar a matéria.\n\nMinha aula é direta: conceito explicado com exemplos do dia a dia, exercício comentado passo a passo e revisão constante até fixar.",
+serv:"Revisão ENEM | Turmas ao vivo com simulados e correção comentada\nAulas particulares | Ritmo e conteúdo 100% adaptados a você\nMaterial de apoio | Listas, resumos e mapas mentais inclusos",
+depo:"Saí de 480 para 820 em matemática no ENEM. A didática dela é surreal de boa. | Gabriel, aprovado em Medicina\nMeu filho finalmente perdeu o medo da matéria. Vale cada centavo. | Sandra, mãe de aluno",
+faq:"As aulas são ao vivo ou gravadas? | Ao vivo, com gravação disponível depois para revisar.\nVocê atende quais níveis? | Ensino fundamental, médio, ENEM e concursos.\nPosso fazer uma aula experimental? | Pode! A primeira aula particular é gratuita."},
+fotografo:{about:"Fotografo casamentos e ensaios há 9 anos com um olhar: registrar o que é verdade. Nada de poses forçadas — eu dirijo com leveza para você esquecer da câmera e viver o momento.\n\nO resultado são fotos atemporais, com luz natural e emoção de verdade, que você vai querer rever por décadas.",
+serv:"Casamentos | Cobertura completa, do making of à festa\nEnsaios | Casal, família, gestante e retratos profissionais\nEventos | Aniversários, formaturas e corporativo",
+depo:"Ele capturou momentos que nem vimos acontecer. Choramos vendo o álbum. | Ana e Pedro, casados em 2025\nEu morria de vergonha de foto e o ensaio foi leve do início ao fim. | Beatriz, ensaio pessoal",
+faq:"Você viaja para outras cidades? | Viajo para todo o Brasil; deslocamento calculado no orçamento.\nEm quanto tempo recebo as fotos? | Prévia em 7 dias e galeria completa em até 30 dias.\nPosso parcelar? | Sim, trabalho com parcelamento até a data do evento."},
+"personal-m":{about:"Sou personal trainer e preparador físico. Meu trabalho é tirar você do zero — ou do platô — com treino inteligente, progressão segura e acompanhamento de verdade.\n\nNada de ficha genérica de academia: seu treino é montado para o seu corpo, seu objetivo e seu tempo disponível.",
+serv:"Personal presencial | Treino acompanhado, correção e motivação em cada série\nConsultoria online | Treino, dieta e suporte diário no WhatsApp\nAvaliação física | Medidas, fotos e metas claras de evolução",
+depo:"Ganhei 6 kg de massa em 5 meses, sem lesão e sem dieta maluca. | Diego, 27 anos\nEu desistia de academia todo mês. Com ele, estou há 1 ano firme. | Marcos, 38 anos",
+faq:"Sou iniciante, posso começar? | Deve! O treino é adaptado ao seu nível desde o primeiro dia.\nPreciso de academia? | Para a consultoria, adapto com o que você tiver em casa.\nEm quanto tempo vejo resultado? | Com constância, as primeiras mudanças aparecem em 6 a 8 semanas."},
+"personal-f":{about:"Sou personal trainer especializada em treino feminino. Sei que, para muitas mulheres, a academia intimida — meu trabalho é transformar esse espaço em lugar de força e autoestima.\n\nTreinos focados em glúteos, pernas e definição, com progressão segura e acompanhamento próximo, presencial ou online.",
+serv:"Personal presencial | Treino acompanhado com foco no seu objetivo\nConsultoria online | Treino, alimentação e suporte no WhatsApp\nDesafio 30 dias | Programa intensivo para sair do zero",
+depo:"Meu glúteo mudou completamente em 4 meses. E eu aprendi a amar treinar. | Larissa, 26 anos\nEla entende a rotina de quem trabalha e é mãe. Treino curto e eficiente. | Paula, 34 anos",
+faq:"Nunca treinei, consigo acompanhar? | Consegue. Começamos do seu nível, sem pressa e sem vergonha.\nO treino é só para emagrecer? | Não: trabalho força, definição e hipertrofia também.\nPosso treinar em casa? | Pode, monto seu treino com o que você tiver."},
+dentista:{about:"Formada há 11 anos, uno técnica e delicadeza: aqui, ninguém sente dor nem vergonha do próprio sorriso. Cada tratamento é explicado com calma, com todas as opções e valores antes de começar.\n\nMeu compromisso é com um sorriso saudável e natural — bonito porque é seu.",
+serv:"Clareamento dental | Resultado visível com segurança para o esmalte\nImplantes | Recupere função e confiança para sorrir\nHarmonização facial | Naturalidade acima de tudo, sem exageros",
+depo:"Eu tinha pavor de dentista. Com a Dra. Beatriz, fiz implante sem sentir nada. | Seu Jorge, 58 anos\nMeu clareamento ficou perfeito, nada artificial. Só elogios! | Camila, 31 anos",
+faq:"A avaliação é gratuita? | Sim, inclui exame e plano de tratamento com valores.\nVocês parcelam? | Sim, parcelamos no cartão em até 12x.\nAtendem urgências? | Sim, reservamos horários diários para dor e emergência."},
+arquiteta:{about:"Arquiteta e designer de interiores, projeto casas para serem vividas — não só fotografadas. Escuto como você mora, o que te incomoda e o que você sonha, e traduzo isso em espaços bonitos, funcionais e dentro do orçamento.\n\nAcompanho da primeira ideia à entrega da obra, para você não ter dor de cabeça.",
+serv:"Projeto residencial | Da planta à escolha dos acabamentos\nDesign de interiores | Ambientes completos, com lista de compras\nConsultoria rápida | Soluções pontuais em uma reunião online",
+depo:"Ela transformou nosso apartamento pequeno em um lar espaçoso. Impressionante. | Família Ribeiro\nObra sem estresse, prazo cumprido e resultado acima do esperado. | André, 40 anos",
+faq:"Você faz projeto online? | Sim, para todo o Brasil, com reuniões por vídeo.\nQuanto custa um projeto? | Depende do tamanho; peça um orçamento sem compromisso.\nVocê acompanha a obra? | Sim, com visitas e relatórios para você ficar tranquilo."},
+designer:{about:"Designer gráfico e estrategista de marcas. Ajudo empresas e profissionais a parecerem tão bons quanto realmente são — com identidade visual profissional, coerente e memorável.\n\nJá criei mais de 120 marcas para negócios de todos os tamanhos, do autônomo à indústria.",
+serv:"Identidade visual | Logo, cores, fontes e manual da marca\nSocial media | Templates e artes que param o dedo no feed\nMateriais gráficos | Cardápios, embalagens, banners e papelaria",
+depo:"Depois da nova marca, nosso Instagram dobrou de seguidores e de pedidos. | Loja Vitrine\nEntendeu exatamente o que eu queria, mesmo sem eu saber explicar. | Dra. Paula, clínica",
+faq:"Quanto tempo leva uma identidade? | De 2 a 4 semanas, com rodadas de ajuste inclusas.\nVocê faz só o logo? | Faço, mas recomendo a identidade completa para a marca funcionar.\nPosso parcelar? | Sim, em até 3x sem juros."},
+maquiadora:{about:"Maquiadora profissional há 7 anos, especializada em noivas e eventos. Meu estilo é realçar: pele com viço, olhar marcante na medida e uma produção que dura a festa inteira — e continua sendo você nas fotos.\n\nUso produtos premium e atendo no local que você escolher.",
+serv:"Noivas | Prova prévia, produção completa e kit de retoque\nEventos e formaturas | Make social com cílios inclusos\nCurso de automaquiagem | Aprenda a se maquiar para o dia a dia e festas",
+depo:"Chorei, dancei a noite toda e a make estava intacta no fim. Perfeita! | Noiva Fernanda\nEla entendeu meu estilo na hora. Me senti linda, sem parecer outra pessoa. | Giovana, formanda",
+faq:"Você atende a domicílio? | Sim, levo todo o material até você.\nPreciso reservar com antecedência? | Para sábados, recomendo 2 a 3 meses antes.\nA prova está inclusa para noivas? | Sim, no pacote de noiva a prova já está inclusa."},
+cabeleireira:{about:"O Studio Bella Hair nasceu de um sonho: um lugar onde cada cliente é ouvida antes de qualquer tesoura. Fazemos diagnóstico capilar gratuito e só indicamos o que seu cabelo realmente precisa.\n\nEspecialistas em mechas, cor e recuperação de fios danificados.",
+serv:"Mechas e coloração | Loiros saudáveis, com teste de mecha incluso\nCorte e escova | Visagismo para valorizar seu rosto\nTratamentos | Reconstrução, hidratação e progressiva sem formol",
+depo:"Meu loiro nunca esteve tão bonito e saudável. Não troco por nada. | Aline, cliente há 3 anos\nRecuperaram meu cabelo que estava destruído de química. Gratidão! | Renata, 29 anos",
+faq:"Preciso agendar? | Recomendamos, para garantir seu horário sem espera.\nFazem teste de mecha? | Sempre, antes de qualquer química. É gratuito.\nQuais formas de pagamento? | Pix, dinheiro e cartão em até 3x."},
+corretor:{about:"Corretor de imóveis há 10 anos, com uma regra simples: só apresento imóvel que eu compraria para a minha família. Conheço cada bairro, cada condomínio e cada armadilha de contrato.\n\nCompro, vendo e avalio com transparência total — inclusive quando a melhor decisão é não fechar negócio.",
+serv:"Compra assistida | Curadoria de imóveis dentro do seu perfil e orçamento\nVenda do seu imóvel | Avaliação, fotos profissionais e divulgação\nInvestimento | Análise de rentabilidade e potencial de valorização",
+depo:"Ele nos livrou de comprar um imóvel com problema na documentação. Confiança total. | Casal Mendes\nVendeu meu apartamento em 40 dias, pelo preço que eu queria. | Dona Lúcia, 67 anos",
+faq:"A avaliação do meu imóvel é gratuita? | Sim, com relatório de preços da região.\nVocê ajuda com financiamento? | Sim, acompanho todo o processo com o banco.\nAtende quais regiões? | Toda a região metropolitana; chame no WhatsApp."},
+coach:{about:"Mentora de negócios digitais e ex-executiva. Depois de construir meu próprio negócio do zero, hoje ajudo mulheres a transformarem conhecimento em renda — com método, pé no chão e sem promessa de enriquecimento rápido.\n\nMais de 800 alunas já passaram pelos meus programas.",
+serv:"Mentoria em grupo | Acompanhamento semanal e comunidade ativa\nMentoria individual | Plano personalizado para o seu momento\nAula gratuita | O mapa dos primeiros 10 mil com infoproduto",
+depo:"Fiz minhas primeiras vendas em 45 dias, depois de 1 ano travada sozinha. | Juliana, aluna da mentoria\nEla fala a verdade que ninguém fala nesse mercado. Mudou meu jogo. | Carla, consultora",
+faq:"Preciso já ter um produto? | Não. Começamos da ideia, se for o seu caso.\nA mentoria é ao vivo? | Sim, encontros semanais ao vivo e gravados.\nExiste garantia? | Sim, 7 dias de garantia incondicional."},
+confeiteira:{about:"A Doçuras da Gabi começou na cozinha de casa, com as receitas da minha avó. Hoje, faço bolos e doces sob encomenda para festas de todos os tamanhos — sempre com ingredientes de verdade, sem mistura pronta.\n\nCada bolo é montado no dia da entrega, para chegar fresquinho e lindo na sua mesa.",
+serv:"Bolos de festa | Personalizados, do simples ao de andares\nDoces finos | Brigadeiros gourmet, bem-casados e mini sobremesas\nKits festa | Bolo + doces + salgados para facilitar sua vida",
+depo:"O bolo do aniversário da minha filha foi o assunto da festa. Lindo e delicioso! | Patrícia, mãe da Alice\nEncomendo todo mês para a empresa. Nunca atrasou um dia sequer. | Escritório Prado",
+faq:"Com quanto tempo devo encomendar? | O ideal é 3 dias antes; para bolos grandes, 1 semana.\nVocês entregam? | Sim, entregamos na região com taxa calculada pela distância.\nFazem bolo sem lactose/glúten? | Fazemos opções adaptadas; consulte os sabores."},
+veterinaria:{about:"Médica veterinária apaixonada por cães e gatos, com atendimento humanizado: aqui, seu pet é tratado pelo nome, sem pressa e sem estresse desnecessário.\n\nDa primeira vacina à velhice, acompanho cada fase da vida do seu melhor amigo — e explico tudo para você com clareza.",
+serv:"Consultas e vacinas | Protocolo completo para filhotes e adultos\nExames e cirurgias | Estrutura completa e anestesia monitorada\nAtendimento domiciliar | Para pets idosos ou muito estressados",
+depo:"Ela cuidou do meu gato idoso com um carinho que eu nunca vi. | Dona Rosa, tutora do Mingau\nDiagnóstico certeiro e preço justo. Não levo meu cachorro em outro lugar. | Thiago, tutor do Thor",
+faq:"Vocês atendem emergência? | Sim, pelo WhatsApp de plantão, todos os dias.\nPreciso agendar a vacina? | Recomendamos agendar para não esperar.\nAtendem quais animais? | Cães e gatos de todos os portes e idades."},
+"premium-dentista":{about:"Somos uma equipe completa de dentistas, implantodontistas e harmonizadores, unidos por um objetivo: devolver o seu sorriso com segurança, tecnologia e acolhimento.\n\nAqui você é atendido sem pressa, com plano de tratamento transparente e parcelamento facilitado.",
+serv:"Prótese dentária | Sorriso fixo, natural e confortável para comer sem medo\nImplantes | Recupere dentes perdidos com cirurgia guiada e segura\nHarmonização facial | Realce sua beleza com naturalidade, sem exageros",
+depo:"Voltei a sorrir nas fotos depois de anos escondendo a boca. Gratidão eterna! | Dona Cleusa, 61 anos\nAtendimento impecável do início ao fim. Recomendo para toda a família. | Marcos, 44 anos",
+faq:"A avaliação é gratuita? | Sim, inclui exame completo e plano de tratamento.\nVocês parcelam o tratamento? | Sim, parcelamos no cartão e no boleto.\nAtendem urgências? | Sim, reserve seu horário pelo WhatsApp."},
+"premium-consultora":{about:"Sou consultora de imagem e estilo. Ajudo mulheres a se vestirem com intenção: conhecendo suas cores, seu corpo e o guarda-roupa que já têm.\n\nNada de regras engessadas — meu trabalho é traduzir quem você é em imagem, para você se olhar no espelho e se reconhecer.",
+serv:"Coloração pessoal | Descubra sua cartela e nunca mais erre na cor\nGuia de combinações | Looks montados com as peças que você já tem\nConsultoria completa | Estilo, guarda-roupa e compras com estratégia",
+depo:"Depois da cartela, parei de comprar roupa que não uso. Economizei e fiquei mais bonita! | Fernanda, 35 anos\nEla entendeu meu estilo antes de eu saber explicar. Transformador. | Camila, 29 anos",
+faq:"A análise pode ser online? | Pode, com fotos guiadas e o mesmo resultado da presencial.\nRecebo minha cartela? | Sim, digital e física, com guia de uso.\nPreciso trocar todo o guarda-roupa? | Não! Começamos usando o que você já tem."},
+"premium-barbeiro":{about:"Barbearia clássica com atendimento moderno: horário marcado, ambiente climatizado e aquele cuidado no acabamento que faz diferença.\n\nAqui, corte e barba são levados a sério — do degradê perfeito à barboterapia com toalha quente.",
+serv:"Corte de cabelo | Tesoura, máquina e degradê com acabamento na navalha\nBarba completa | Desenho, toalha quente e óleos premium\nTratamentos faciais | Limpeza de pele e cuidados para o rosto",
+depo:"Melhor degradê da região, sem discussão. E nunca espero: horário é horário. | Thiago, cliente há 2 anos\nAmbiente top e atendimento de primeira. Virei cliente fiel. | Bruno, 31 anos",
+faq:"Preciso agendar? | Recomendamos agendar para garantir seu horário sem espera.\nQuais formas de pagamento? | Pix, dinheiro e cartão.\nAtendem crianças? | Sim, a partir de 5 anos, com paciência e cuidado."},
+"premium-salao":{about:"Há 7 anos cuidando da autoestima de mulheres que querem se sentir lindas todos os dias — não só em ocasiões especiais.\n\nPenteados e finalização, coloração e mechas, hidratação e tratamentos capilares, alisamento, escova progressiva e corte de cabelo, tudo com diagnóstico gratuito.",
+serv:"Penteados e finalização | Noivas, formandas e eventos\nColoração e mechas | Loiros saudáveis com teste de mecha\nHidratação e tratamentos | Reconstrução e cronograma capilar",
+depo:"Meu cabelo nunca esteve tão bonito e saudável. Não troco por nada! | Aline, cliente há 3 anos\nFiz minha produção de noiva aqui e foi perfeito do início ao fim. | Noiva Fernanda",
+faq:"Preciso agendar com antecedência? | Para fins de semana, recomendamos 1 semana antes.\nFazem teste de mecha? | Sempre, antes de qualquer química. É gratuito.\nQuais formas de pagamento? | Pix, dinheiro e cartão em até 3x."},
+"premium-mentora":{about:"Mentora especializada em cursos digitais, ajudo empreendedores e afiliados a construírem negócios sólidos no online.\n\nCom estratégias práticas e criativas, ensino como transformar conhecimento em produtos digitais que geram resultados reais. Minha missão é simplificar o caminho e mostrar que é possível viver do digital com clareza, estratégia e constância.",
+serv:"Mentoria individual | Acompanhamento próximo para o seu momento\nCursos digitais | Do primeiro produto às vendas recorrentes\nConsultoria de lançamento | Estratégia completa para vender mais",
+depo:"Fiz minhas primeiras vendas em 45 dias, depois de 1 ano travada sozinha. | Juliana, aluna\nEla fala a verdade que ninguém fala nesse mercado. Mudou meu jogo. | Carla, consultora",
+faq:"Digite uma dúvida comum que recebe dos seus clientes? | Digite aqui uma resposta que pode ser uma quebra de objeção.\nPreciso já ter um produto? | Não. Começamos da ideia, se for o seu caso.\nExiste garantia? | Sim, 7 dias de garantia incondicional."},
+"premium-infoprodutora":{about:"Este espaço foi pensado para valorizar quem você é, mostrar o que faz e como pode transformar a vida das suas clientes.\n\nCom modelos estratégicos que facilitam esse processo, ajudando a criar uma apresentação impactante, clara e profissional — mesmo que você não saiba por onde começar.",
+serv:"Curso Dominando o Instagram | Cresça e venda pelo Instagram todos os dias\nMétodo Dominando as Vendas Online | O passo a passo validado das vendas diárias\nMentoria Destravando as Suas Vendas | Acompanhamento para escalar seu negócio",
+depo:"Saí do zero para as primeiras vendas em menos de 2 meses. | Patrícia, aluna\nO método é direto, sem enrolação. Finalmente destravei. | Renata, afiliada",
+faq:"Os cursos têm certificado? | Sim, certificado digital ao concluir.\nPor quanto tempo tenho acesso? | Acesso por 1 ano, com atualizações inclusas.\nExiste garantia? | Sim, 7 dias de garantia incondicional."},
+"premium-estetica":{about:"Clínica de estética avançada com protocolos personalizados para cada pele e cada objetivo. Aqui, beleza e saúde caminham juntas.\n\nAvaliação gratuita, produtos de alta qualidade e resultados naturais — você, na sua melhor versão.",
+serv:"Micropigmentação labial | Lábios definidos e com cor saudável, sem dor\nHarmonização facial | Rejuvenescimento natural, sem exageros\nLimpeza de pele | Pele renovada, luminosa e saudável",
+depo:"Minha pele mudou completamente em 3 sessões. Estou apaixonada! | Beatriz, 38 anos\nResultado natural, do jeitinho que eu queria. Recomendo demais. | Sandra, 45 anos",
+faq:"Insira uma pergunta comum que você recebe dos seus clientes. | Responda essa pergunta de forma simples e objetiva para que seu cliente entenda.\nA avaliação é gratuita? | Sim, agende pelo WhatsApp.\nVocês parcelam? | Sim, no cartão em até 6x."},
+"premium-confeiteira":{about:"Confeiteira especialista em bolos, doces e cupcakes decorados, feitos sob encomenda com ingredientes de verdade.\n\nCada bolo é montado no dia da entrega, para chegar fresquinho, lindo e delicioso na sua festa.",
+serv:"Bolos personalizados | Do simples ao de andares, do seu jeito\nDoces personalizados | Brigadeiros, bem-casados e mini sobremesas\nCupcakes decorados | Perfeitos para festas e lembrancinhas",
+depo:"O bolo do aniversário da minha filha foi o assunto da festa. Lindo e delicioso! | Patrícia, mãe da Alice\nEncomendo todo mês e nunca atrasou um dia sequer. | Escritório Prado",
+faq:"Com quanto tempo devo encomendar? | O ideal é 3 dias antes; para bolos grandes, 1 semana.\nVocês entregam? | Sim, entregamos na região com taxa pela distância.\nFazem bolo sem lactose? | Fazemos opções adaptadas; consulte os sabores."},
+"premium-social-media":{about:"Social media e estrategista de conteúdo. Ajudo profissionais e empresas a conquistarem espaço no Marketing Digital com estratégias simples, porém eficazes.\n\nConteúdo que atrai, posiciona e vende — sem você precisar virar refém do celular.",
+serv:"Gestão de redes sociais | Conteúdo, design e estratégia para o seu perfil\nComunidade Elite | Treinamento e suporte para social medias\nCurso Dominando o Canva | Designs profissionais sem ser designer",
+depo:"Meu Instagram dobrou de seguidores e de pedidos em 3 meses. | Loja Vitrine\nFinalmente entendi como vender pelo conteúdo. Vale cada centavo. | Dra. Paula, clínica",
+faq:"Você atende quais nichos? | Saúde, beleza, varejo e infoprodutos, entre outros.\nPreciso aparecer nos vídeos? | Não necessariamente; montamos a estratégia ideal para você.\nComo peço um orçamento? | Chame no WhatsApp que respondo no mesmo dia."},
+"premium-barbearia":{about:"Barba, cabelo e atitude em um só lugar, sem espera e com atendimento premium.\n\nAmbiente pensado para você relaxar enquanto cuida do visual: cerveja gelada, sinuca e os melhores barbeiros da região.",
+serv:"Corte premium | Degradê, tesoura e acabamento impecável\nBarboterapia | Toalha quente, navalha e massagem facial\nCombo completo | Cabelo + barba + sobrancelha com preço especial",
+depo:"Atendimento premium de verdade. Saio daqui renovado toda vez. | Felipe, cliente fiel\nHorário marcado e zero espera. Mudou minha rotina. | André, 36 anos",
+faq:"Preciso agendar? | Sim, trabalhamos com horário marcado para não ter espera.\nTem estacionamento? | Sim, estacionamento próprio e gratuito.\nQuais formas de pagamento? | Pix, dinheiro e cartão."},
+"premium-restaurante":{about:"Comida caseira feita com carinho, do jeitinho da vovó: tempero de verdade, ingredientes frescos e porções generosas.\n\nTraga sua família e crie momentos agradáveis — eles merecem esse cuidado. Cada mordida, uma lembrança.",
+serv:"Sucos naturais | Sabores do dia, feitos na hora — R$ 9,90\nCoca-Cola 500ml | Geladinha para acompanhar — R$ 9,90\nCerveja gelada | Marcas selecionadas, trincando — R$ 9,90",
+depo:"A comida tem gosto de casa de vó. Virou nosso almoço de domingo oficial. | Família Santos\nMarmita fitness deliciosa e preço justo. Recomendo! | Lucas, 28 anos",
+faq:"Vocês fazem delivery? | Sim, pelo iFood e pelo WhatsApp.\nPreciso reservar mesa? | Aos fins de semana, recomendamos reservar.\nQuais os horários? | Todos os dias, das 11h às 22h."},
+"premium-pizzaria":{about:"Pizzaria e massas com receita de família: massa artesanal fermentada lentamente, molho de tomate fresco e ingredientes selecionados.\n\nDo forno direto para a sua mesa — ou para a sua casa, com delivery rápido e pizza sempre quentinha.",
+serv:"Pizzas tradicionais | Calabresa, mussarela, portuguesa e muito mais\nPizzas especiais | Sabores da casa que você só encontra aqui\nMassas e porções | Para acompanhar e compartilhar",
+depo:"A melhor pizza da região, massa leve e recheio generoso. | Carlos, cliente fiel\nDelivery rápido e pizza chegou quentinha. Virou nosso programa de sexta! | Família Oliveira",
+faq:"Qual o tempo de entrega? | Em média 40 minutos, dependendo da região.\nVocês têm pizza broto? | Sim, e também meio a meio.\nQuais formas de pagamento? | Pix, dinheiro e cartão na entrega."}
+};
+
+var CATS=["Todos","Premium","Saúde","Beleza","Negócios","Criativo","Educação"];
+
+/* ================= CSS do biolink (preview + exportado) ================= */
+var BIO_CSS = [
+"*{box-sizing:border-box}",
+".bio{min-height:100%;margin:0;font-family:var(--body);color:var(--text);background:linear-gradient(165deg,var(--bg) 0%,var(--bg2) 100%);padding:0 0 34px;position:relative}",
+".bio-inner{max-width:440px;margin:0 auto;padding:0 20px;position:relative;z-index:1}",
+".bio-coverimg{position:relative;height:238px;overflow:hidden}",
+".bio-coverimg img{width:100%;height:100%;object-fit:cover;display:block}",
+".bio-coverimg::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 42%,var(--bg) 98%)}",
+".bio.layout-cover .bio-coverimg{height:300px}",
+".bio-head{text-align:center;margin-bottom:20px;position:relative}",
+".bio.has-cover .bio-head{margin-top:-58px}",
+".bio:not(.has-cover) .bio-head{padding-top:38px}",
+".bio.layout-left .bio-head{text-align:left}",
+".bio-ava{width:108px;height:108px;border-radius:50%;margin:0 auto 13px;display:grid;place-items:center;font-family:var(--font);font-size:37px;font-weight:700;color:var(--accent-text);background:linear-gradient(135deg,var(--accent),var(--bg2));border:4px solid var(--surface);box-shadow:0 14px 30px rgba(0,0,0,.22);overflow:hidden;position:relative;z-index:2}",
+".bio.layout-left .bio-ava{margin:0 0 13px;border-radius:30px}",
+".bio-ava img{width:100%;height:100%;object-fit:cover;display:block}",
+".bio-name{font-family:var(--font);font-size:32px;line-height:1.12;margin:0;font-weight:700;letter-spacing:.01em}",
+".bio-handle{color:var(--accent);font-weight:600;font-size:14.5px;margin:5px 0 0}",
+".bio-role{font-size:12.5px;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin:9px 0 0;font-weight:600}",
+".bio-bio{font-size:15.5px;line-height:1.62;color:var(--muted);margin:13px auto 0;max-width:370px}",
+".bio.layout-left .bio-bio{margin-left:0}",
+".bio-chips{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-top:16px}",
+".bio.layout-left .bio-chips{justify-content:flex-start}",
+".bio-chip{font-size:12.5px;font-weight:600;padding:6px 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text)}",
+".bio-links{display:grid;gap:10px;margin-top:22px}",
+".bio-link{display:flex;align-items:center;gap:11px;text-decoration:none;padding:11px 15px;background:var(--btn);color:var(--btn-text);border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 5px 16px rgba(0,0,0,.07);transition:transform .15s ease,box-shadow .15s ease}",
+".bio-link:hover{transform:translateY(-2px);box-shadow:0 11px 24px rgba(0,0,0,.13)}",
+".bio-link:active{transform:scale(.985)}",
+".bio-link.featured{background:var(--accent);color:var(--accent-text);border-color:transparent}",
+".bio-ico{flex:none;width:33px;height:33px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,currentColor 12%,transparent)}",
+".bio-ico svg{width:16px;height:16px}",
+".bio-link-txt{flex:1;min-width:0;text-align:left}",
+".bio-link-txt b{display:block;font-size:14.5px;line-height:1.3}",
+".bio-link-txt small{display:block;font-size:12px;opacity:.72;margin-top:1px;line-height:1.35}",
+".bio-arrow{flex:none;opacity:.55;font-size:15px}",
+".bio-sec{margin-top:38px}",
+".bio-sec h2{font-family:var(--font);font-size:23px;margin:0 0 6px;font-weight:700}",
+".bio-sec .rule{width:44px;height:3px;border-radius:2px;background:var(--accent);margin-bottom:16px}",
+".bio-about{font-size:15px;line-height:1.72;color:var(--muted);white-space:pre-line;margin:0}",
+".bio-serv{display:grid;gap:11px}",
+".bio-serv-card{display:flex;gap:14px;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:16px 17px;box-shadow:0 5px 16px rgba(0,0,0,.05)}",
+".bio-serv-num{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--accent-text);font-weight:700;font-size:14px}",
+".bio-serv-card b{display:block;font-size:15px;margin-bottom:3px}",
+".bio-serv-card p{margin:0;font-size:13.5px;line-height:1.55;color:var(--muted)}",
+".bio-depo{display:grid;gap:11px}",
+".bio-depo-card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:17px;box-shadow:0 5px 16px rgba(0,0,0,.05)}",
+".bio-stars{color:var(--accent);letter-spacing:3px;font-size:13px;margin-bottom:8px}",
+".bio-depo-card p{margin:0;font-size:14.5px;line-height:1.65;font-style:italic}",
+".bio-depo-card span{display:block;margin-top:10px;font-size:12.5px;font-weight:700;color:var(--muted);font-style:normal}",
+".bio-faq{display:grid;gap:10px}",
+".bio-faq details{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:4px 17px}",
+".bio-faq summary{cursor:pointer;font-weight:700;font-size:14.5px;padding:13px 0;list-style:none;display:flex;justify-content:space-between;gap:12px;align-items:center}",
+".bio-faq summary::-webkit-details-marker{display:none}",
+".bio-faq summary::after{content:'+';color:var(--accent);font-size:19px;font-weight:700;flex:none}",
+".bio-faq details[open] summary::after{content:'–'}",
+".bio-faq details p{margin:0 0 15px;font-size:14px;line-height:1.65;color:var(--muted)}",
+".bio-cta{margin-top:38px;background:linear-gradient(140deg,var(--accent),var(--bg2));border-radius:24px;padding:26px 22px;text-align:center;color:var(--accent-text);box-shadow:0 16px 34px rgba(0,0,0,.16)}",
+".bio-cta h2{font-family:var(--font);font-size:23px;margin:0 0 7px}",
+".bio-cta p{margin:0 0 17px;font-size:14px;line-height:1.55;opacity:.88}",
+".bio-cta a{display:inline-block;background:var(--surface);color:var(--text);text-decoration:none;font-weight:700;font-size:14.5px;padding:12px 26px;border-radius:999px}",
+".bio-foot{text-align:center;color:var(--muted);font-size:12.5px;margin:30px 0 0;line-height:1.6}",
+"@media (prefers-reduced-motion:reduce){.bio-link{transition:none}}",
+".bio.premium{padding-bottom:40px}",
+".pm-hero{position:relative;padding:36px 22px 0;text-align:center;overflow:hidden}",
+".pm-hero::before{content:'';position:absolute;left:50%;top:26px;transform:translateX(-50%);width:318px;height:318px;border-radius:50%;background:color-mix(in srgb,var(--accent) 26%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent),0 0 0 26px color-mix(in srgb,var(--accent) 10%,transparent)}",
+".pm-hero-img{position:relative;z-index:1;height:348px;display:flex;align-items:flex-end;justify-content:center}",
+".pm-hero-img img{max-width:96%;max-height:100%;object-fit:contain;display:block;filter:drop-shadow(0 26px 26px rgba(0,0,0,.30))}",
+".pm-hero-img.photo img{width:min(322px,90%);height:348px;object-fit:cover;object-position:50% 22%;border-radius:170px 170px 28px 28px;filter:none;box-shadow:0 26px 44px rgba(0,0,0,.28)}",
+".pm-hero-txt{position:relative;z-index:2;padding:20px 4px 2px;text-align:center;color:var(--hero-text,var(--text))}",
+".bio.pm-left .pm-hero-txt{text-align:left}",
+".pm-role{margin:0;font-size:11.5px;font-weight:700;letter-spacing:.34em;text-transform:uppercase;opacity:.92}",
+".pm-name{font-family:var(--font);font-size:47px;line-height:1.06;margin:7px 0 0;font-weight:700}",
+".bio.pm-script .pm-name{font-size:60px;font-weight:400;line-height:1.02}",
+".bio.pm-name-upper .pm-name{text-transform:uppercase;letter-spacing:.02em}",
+".pm-handle{margin:7px 0 0;font-size:14px;font-weight:600;opacity:.88}",
+".pm-bio{margin:11px auto 0;max-width:355px;font-size:14.5px;line-height:1.58;opacity:.94}",
+".bio.pm-left .pm-bio{margin-left:0}",
+".pm-chev{display:flex;justify-content:center;margin:16px 0 2px;color:var(--accent)}",
+".pm-chev svg{width:26px;height:26px}",
+".bio.premium .bio-chips{margin-top:14px}",
+".pm-links{display:grid;gap:16px;margin-top:20px}",
+".pm-card{display:flex;align-items:stretch;text-decoration:none;border-radius:22px;overflow:hidden;background:var(--card,var(--surface));color:var(--card-text,var(--text));min-height:150px;box-shadow:0 16px 32px rgba(0,0,0,.18);transition:transform .15s ease,box-shadow .15s ease}",
+".pm-card.alt{background:var(--card2,var(--btn));color:var(--card2-text,var(--btn-text));flex-direction:row-reverse}",
+".pm-card:hover{transform:translateY(-2px);box-shadow:0 20px 38px rgba(0,0,0,.22)}",
+".pm-card:active{transform:scale(.99)}",
+".pm-card.featured{box-shadow:0 0 0 2px var(--accent),0 16px 32px rgba(0,0,0,.18)}",
+".pm-card-txt{flex:1.18;padding:20px 8px 18px 22px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:6px;min-width:0}",
+".pm-card.alt .pm-card-txt{padding:20px 22px 18px 8px}",
+".pm-card-txt b{font-family:var(--card-font,var(--body));font-size:25px;line-height:1.14;font-weight:800}",
+".bio.pm-upper-cards .pm-card-txt b{text-transform:uppercase;font-weight:400;letter-spacing:.015em}",
+".bio.pm-script-cards .pm-card-txt b{font-family:var(--head-font,var(--font));font-size:35px;font-weight:400;line-height:1.05}",
+".pm-card-txt small{font-size:13px;line-height:1.48;opacity:.8}",
+".pm-pill{margin-top:8px;background:var(--pill,var(--accent));color:var(--pill-text,var(--accent-text));font-size:12.5px;font-weight:700;padding:8px 17px;border-radius:999px;white-space:nowrap}",
+".pm-card-img{flex:1;position:relative;min-height:158px;display:grid;place-items:center;padding:10px 12px 10px 2px}",
+".pm-card.alt .pm-card-img{padding:10px 2px 10px 12px}",
+".pm-card-img img{max-width:100%;max-height:178px;object-fit:contain;display:block;filter:drop-shadow(0 14px 16px rgba(0,0,0,.26))}",
+".pm-card-img.photo{padding:12px}",
+".pm-card-img.photo img{width:100%;height:150px;object-fit:cover;border-radius:16px;filter:none;box-shadow:0 12px 22px rgba(0,0,0,.22)}",
+".pm-card-ico{flex:1;display:grid;place-items:center;min-height:150px;background:color-mix(in srgb,currentColor 10%,transparent)}",
+".pm-card-ico svg{width:52px;height:52px;opacity:.85}",
+".bio.premium .bio-sec{margin-top:44px}",
+".bio.premium .bio-sec h2{font-family:var(--head-font,var(--font));font-size:31px;text-align:center;line-height:1.15}",
+".bio.pm-script .bio-sec h2{font-size:42px;font-weight:400}",
+".bio.premium .bio-sec .rule{margin:8px auto 18px}",
+".bio.premium .bio-about{text-align:center}",
+".bio.premium .bio-serv-card{border-radius:20px;padding:18px;box-shadow:0 10px 24px rgba(0,0,0,.10)}",
+".bio.premium .bio-depo-card,.bio.premium .bio-faq details{border-radius:20px;box-shadow:0 10px 24px rgba(0,0,0,.08)}",
+".bio.premium .bio-cta{border-radius:26px;padding:30px 24px}",
+".bio.premium .bio-cta h2{font-family:var(--head-font,var(--font));font-size:29px}",
+".bio.pm-script .bio-cta h2{font-size:40px;font-weight:400}",
+"@media (max-width:380px){.pm-name{font-size:40px}.bio.pm-script .pm-name{font-size:51px}.pm-card-txt b{font-size:21px}.bio.pm-script-cards .pm-card-txt b{font-size:30px}.pm-hero-img{height:318px}.pm-hero-img.photo img{height:318px}}"
+].join("\n");
+document.getElementById("bio-css").textContent = BIO_CSS;
+
+/* ================= Estado + salvamento local ================= */
+var currentUser=null;
+function dataKey(email){ return "biolink-studio-v1:"+(email||currentUser||""); }
+var store={current:"psicologa",byId:{},favorites:[],saved:[]};
+function loadStore(email){
+  store={current:"psicologa",byId:{},favorites:[],saved:[]};
+  try{
+    var raw=localStorage.getItem(dataKey(email));
+    if(!raw){
+      var legacy=localStorage.getItem("biolink-studio-v1");
+      if(legacy) raw=legacy;
+    }
+    if(raw){ var p=JSON.parse(raw); if(p&&p.byId) store=p; }
+  }catch(e){}
+  if(!Array.isArray(store.favorites)) store.favorites=[];
+  if(!Array.isArray(store.saved)) store.saved=[];
+  if(!TEMPLATES.some(function(t){return t.id===store.current;})) store.current="psicologa";
+}
+function tpl(id){ for(var i=0;i<TEMPLATES.length;i++) if(TEMPLATES[i].id===id) return TEMPLATES[i]; return TEMPLATES[0]; }
+function freshState(t){
+  var d=JSON.parse(JSON.stringify(t.d));
+  var sec=SECTIONS[t.id]||{about:"",serv:"",depo:"",faq:""};
+  d.about=sec.about; d.services=sec.serv; d.testimonials=sec.depo; d.faq=sec.faq;
+  d.photo=""; d.cover=""; d.coverShow=true;
+  d.accent=""; d.bgColor=""; d.shape=t.shape; d.layout=t.layout; d.font="";
+  return d;
+}
+function state(){
+  var id=store.current;
+  if(!store.byId[id]) store.byId[id]=freshState(tpl(id));
+  var s=store.byId[id], f=freshState(tpl(id));
+  ["about","services","testimonials","faq","cover","coverShow","photo","footer","chips","bgColor","accent"].forEach(function(k){
+    if(s[k]===undefined) s[k]=f[k];
+  });
+  return s;
+}
+var saveTimer=null;
+function save(){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(function(){
+    try{
+      if(currentUser){
+        var payload=JSON.stringify(store);
+        localStorage.setItem(dataKey(),payload);
+        if(localStorage.getItem(dataKey())!==payload) throw new Error("storage-verify");
+      }
+      var now=new Date();
+      document.getElementById("saved-ind").textContent="Salvo neste navegador às "+
+        String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
+    }catch(e){
+      document.getElementById("saved-ind").textContent="Não foi possível salvar neste navegador (foto muito grande ou armazenamento bloqueado). Baixe o backup da conta no Perfil.";
+    }
+  },250);
+}
+
+/* ================= Render do biolink ================= */
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function safeUrl(u){
+  u=String(u||"").trim();
+  if(!u) return "#";
+  if(/^(https?:|mailto:|tel:)/i.test(u)) return u;
+  if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(u)) return "mailto:"+u;
+  return "https://"+u.replace(/^\/+/,"");
+}
+function initials(name){
+  var parts=String(name||"?").replace(/^(dra?\.?|prof\.?)\s+/i,"").trim().split(/\s+/);
+  return ((parts[0]||"?")[0]+(parts.length>1?parts[parts.length-1][0]:"")).toUpperCase();
+}
+function hexRgb(hex){var m=/^#([0-9a-f]{6})$/i.exec(hex||"");if(!m)return null;var n=parseInt(m[1],16);return [n>>16&255,n>>8&255,n&255];}
+function shadeHex(hex,pct){var rgb=hexRgb(hex);if(!rgb)return hex;var f=pct<0?0:255,t=Math.abs(pct)/100;
+  return "#"+rgb.map(function(v){return Math.round((f-v)*t+v).toString(16).padStart(2,"0");}).join("");}
+function isLightHex(hex){var rgb=hexRgb(hex);if(!rgb)return true;
+  return (0.2126*rgb[0]+0.7152*rgb[1]+0.0722*rgb[2])>150;}
+function bioVars(t,s){
+  var c=t.c, radius=s.shape==="pill"?"999px":(s.shape==="square"?"10px":"18px");
+  var bg=s.bgColor||c.bg, bg2=s.bgColor?shadeHex(s.bgColor,isLightHex(s.bgColor)?-9:-16):c.bg2;
+  var text=s.bgColor?(isLightHex(s.bgColor)?"#221d1a":"#fdfaf6"):c.text;
+  var muted=s.bgColor?(isLightHex(s.bgColor)?"rgba(34,29,26,.68)":"rgba(253,250,246,.74)"):c.muted;
+  var v="--bg:"+bg+";--bg2:"+bg2+";--surface:"+c.surface+";--text:"+text+";--muted:"+muted+
+    ";--accent:"+(s.accent||c.accent)+";--accent-text:"+c.accentText+";--btn:"+c.btn+";--btn-text:"+c.btnText+
+    ";--border:"+c.border+";--font:"+(s.font||t.font)+";--body:"+t.body+";--radius:"+radius;
+  if(t.premium){
+    v+=";--head-font:"+(t.headFont||t.font)+";--card-font:"+((t.pm&&t.pm.cardFont)||t.body)+
+      ";--card:"+(c.card||c.surface)+";--card-text:"+(c.cardText||c.text)+
+      ";--card2:"+(c.card2||c.btn)+";--card2-text:"+(c.card2Text||c.btnText)+
+      ";--pill:"+(c.pill||c.accent)+";--pill-text:"+(c.pillText||c.accentText)+
+      ";--shade:"+bg+";--hero-text:"+text;
+  }
+  return v;
+}
+function parseLines(txt){
+  return String(txt||"").split("\n").map(function(line){
+    var i=line.indexOf("|");
+    if(i<0) return {a:line.trim(),b:""};
+    return {a:line.slice(0,i).trim(),b:line.slice(i+1).trim()};
+  }).filter(function(x){return x.a;});
+}
+function coverSrc(t,s,override){
+  if(s.coverShow===false) return "";
+  if(override!==undefined) return override;
+  return s.cover || coverAsset(t.id);
+}
+function sectionsHtml(t,s,links){
+  var ST=t.sec||{}, h="";
+  if(String(s.about||"").trim()){
+    h+='<section class="bio-sec"><h2>'+esc(ST.about||"Sobre mim")+'</h2><div class="rule"></div><p class="bio-about">'+esc(s.about)+'</p></section>';
+  }
+  var serv=parseLines(s.services);
+  if(serv.length){
+    h+='<section class="bio-sec"><h2>'+esc(ST.serv||"Como posso ajudar")+'</h2><div class="rule"></div><div class="bio-serv">'+
+      serv.map(function(x,i){return '<div class="bio-serv-card"><span class="bio-serv-num">'+(i+1)+'</span><div><b>'+esc(x.a)+'</b>'+(x.b?'<p>'+esc(x.b)+'</p>':"")+'</div></div>';}).join("")+
+      '</div></section>';
+  }
+  var depo=parseLines(s.testimonials);
+  if(depo.length){
+    h+='<section class="bio-sec"><h2>'+esc(ST.depo||"O que dizem")+'</h2><div class="rule"></div><div class="bio-depo">'+
+      depo.map(function(x){return '<div class="bio-depo-card"><div class="bio-stars">★★★★★</div><p>“'+esc(x.a)+'”</p>'+(x.b?'<span>'+esc(x.b)+'</span>':"")+'</div>';}).join("")+
+      '</div></section>';
+  }
+  var faq=parseLines(s.faq);
+  if(faq.length){
+    h+='<section class="bio-sec"><h2>'+esc(ST.faq||"Dúvidas frequentes")+'</h2><div class="rule"></div><div class="bio-faq">'+
+      faq.map(function(x){return '<details><summary>'+esc(x.a)+'</summary>'+(x.b?'<p>'+esc(x.b)+'</p>':"")+'</details>';}).join("")+
+      '</div></section>';
+  }
+  var cta=links.filter(function(l){return l.featured;})[0]||links[0];
+  if(cta){
+    h+='<section class="bio-cta"><h2>'+esc(ST.cta||"Vamos conversar?")+'</h2><p>'+esc(ST.ctaText||"Tire sua dúvida ou dê o primeiro passo agora mesmo — respondo pessoalmente.")+'</p>'+
+       '<a href="'+esc(safeUrl(cta.url))+'" target="_blank" rel="noopener">'+esc(cta.label)+'</a></section>';
+  }
+  if(s.footer) h+='<p class="bio-foot">'+esc(s.footer)+'</p>';
+  return h;
+}
+function renderPremium(t,s,cover,imgMap){
+  var pm=t.pm||{};
+  var chips=String(s.chips||"").split(",").map(function(x){return x.trim();}).filter(Boolean);
+  var links=s.links.filter(function(l){return l.visible!==false && l.label.trim();});
+  var hero=s.photo||cover;
+  var heroPhoto=!!(s.photo||s.cover);
+  var cls="bio premium layout-cover"+(pm.align==="left"?" pm-left":"")+(pm.script?" pm-script":"")+
+    (pm.scriptCards?" pm-script-cards":"")+(pm.upperCards?" pm-upper-cards":"")+(pm.nameUpper?" pm-name-upper":"");
+  var h='<div class="'+cls+'" style="'+esc(bioVars(t,s))+'">';
+  h+='<div class="pm-hero">'+(hero?'<div class="pm-hero-img'+(heroPhoto?" photo":"")+'"><img src="'+esc(hero)+'" alt="Foto de '+esc(s.name)+'"></div>':"");
+  h+='<div class="pm-hero-txt">';
+  if(s.role) h+='<p class="pm-role">'+esc(s.role)+'</p>';
+  h+='<h1 class="pm-name">'+esc(s.name)+'</h1>';
+  if(s.handle) h+='<p class="pm-handle">'+esc(s.handle)+'</p>';
+  if(s.bio) h+='<p class="pm-bio">'+esc(s.bio)+'</p>';
+  h+='</div></div>';
+  h+='<div class="bio-inner">';
+  h+='<div class="pm-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8l8 8 8-8"/></svg></div>';
+  if(chips.length) h+='<div class="bio-chips">'+chips.map(function(c){return '<span class="bio-chip">'+esc(c)+'</span>';}).join("")+'</div>';
+  h+='<nav class="pm-links">';
+  h+=links.map(function(l,i){
+    var img=(imgMap&&imgMap[i])||(t.imgs&&t.imgs[i])||"";
+    var col=t.cardCols&&t.cardCols[i];
+    var style=col?' style="background:'+esc(col[0])+';color:'+esc(col[1])+'"':"";
+    var pill=l.featured?(pm.ctaMain||"Agendar agora"):(pm.cta||"Saiba mais ›");
+    return '<a class="pm-card'+(i%2?" alt":"")+(l.featured?" featured":"")+'"'+style+' href="'+esc(safeUrl(l.url))+'" target="_blank" rel="noopener">'+
+      '<span class="pm-card-txt"><b>'+esc(l.label)+'</b>'+(l.sub?'<small>'+esc(l.sub)+'</small>':"")+
+      '<span class="pm-pill">'+esc(pill)+'</span></span>'+
+      (img?'<span class="pm-card-img"><img src="'+esc(img)+'" alt="" loading="lazy"></span>'
+          :'<span class="pm-card-ico">'+iconSvg(l.icon)+'</span>')+
+      '</a>';
+  }).join("");
+  h+='</nav>';
+  h+=sectionsHtml(t,s,links);
+  h+='</div></div>';
+  return h;
+}
+function renderBio(t,s,coverOverride,imgMap){
+  var cover=coverSrc(t,s,coverOverride);
+  if(t.premium) return renderPremium(t,s,cover,imgMap);
+  var chips=String(s.chips||"").split(",").map(function(x){return x.trim();}).filter(Boolean);
+  var links=s.links.filter(function(l){return l.visible!==false && l.label.trim();});
+  var h='<div class="bio layout-'+esc(s.layout||t.layout)+(cover?" has-cover":"")+'" style="'+esc(bioVars(t,s))+'">';
+  if(cover) h+='<div class="bio-coverimg"><img src="'+esc(cover)+'" alt="Imagem temática de '+esc(t.prof)+'"></div>';
+  h+='<div class="bio-inner"><header class="bio-head">';
+  h+='<div class="bio-ava">'+(s.photo?'<img src="'+esc(s.photo)+'" alt="Foto de '+esc(s.name)+'">':esc(initials(s.name)))+'</div>';
+  h+='<h1 class="bio-name">'+esc(s.name)+'</h1>';
+  if(s.handle) h+='<p class="bio-handle">'+esc(s.handle)+'</p>';
+  if(s.role) h+='<p class="bio-role">'+esc(s.role)+'</p>';
+  if(s.bio) h+='<p class="bio-bio">'+esc(s.bio)+'</p>';
+  if(chips.length) h+='<div class="bio-chips">'+chips.map(function(c){return '<span class="bio-chip">'+esc(c)+'</span>';}).join("")+'</div>';
+  h+='</header><nav class="bio-links">';
+  h+=links.map(function(l){
+    return '<a class="bio-link'+(l.featured?" featured":"")+'" href="'+esc(safeUrl(l.url))+'" target="_blank" rel="noopener">'+
+      '<span class="bio-ico">'+iconSvg(l.icon)+'</span>'+
+      '<span class="bio-link-txt"><b>'+esc(l.label)+'</b>'+(l.sub?'<small>'+esc(l.sub)+'</small>':"")+'</span>'+
+      '<span class="bio-arrow">→</span></a>';
+  }).join("");
+  h+='</nav>';
+  h+=sectionsHtml(t,s,links);
+  h+='</div></div>';
+  return h;
+}
+function renderPreview(){
+  var t=tpl(store.current), s=state();
+  document.getElementById("preview").innerHTML=renderBio(t,s);
+  document.getElementById("now-name").textContent=t.prof+" · "+t.style;
+  document.getElementById("now-sub").textContent=s.name+(s.handle?" · "+s.handle:"");
+  var thumb=document.getElementById("photo-thumb");
+  thumb.innerHTML=s.photo?'<img src="'+esc(s.photo)+'" alt="">':esc(initials(s.name));
+}
+
+/* ================= Galeria de modelos ================= */
+var activeCat="Todos", query="";
+function renderFilters(){
+  document.getElementById("filters").innerHTML=CATS.map(function(c){
+    return '<button type="button" class="chip" data-cat="'+esc(c)+'" aria-pressed="'+(c===activeCat)+'">'+esc(c)+'</button>';
+  }).join("");
+}
+function tplCard(t){
+  var fav=(store.favorites||[]).indexOf(t.id)>-1;
+  return '<div class="tpl-wrap">'+
+    (t.cat==="Premium"?'<span class="tpl-badge">★ Premium</span>':"")+
+    '<button type="button" class="tpl" data-tpl="'+t.id+'" aria-pressed="'+(t.id===store.current)+'">'+
+      '<span class="tpl-mini"><img src="'+coverAsset(t.id)+'" alt="Capa do modelo '+esc(t.prof)+'" loading="lazy"'+(t.premium?' style="object-fit:contain;background:'+esc(t.c.bg)+';padding:6px"':"")+'></span>'+
+      '<span class="tpl-meta"><b>'+esc(t.prof)+'</b><small>Estilo '+esc(t.style)+'</small></span>'+
+    '</button>'+
+    '<button type="button" class="fav-btn" data-fav="'+t.id+'" aria-pressed="'+fav+'" aria-label="'+(fav?"Remover dos favoritos":"Favoritar")+' modelo '+esc(t.prof)+'">'+(fav?"♥":"♡")+'</button>'+
+  '</div>';
+}
+function renderGrid(){
+  var list=TEMPLATES.filter(function(t){
+    var okCat=activeCat==="Todos"||t.cat===activeCat;
+    var q=query.toLowerCase();
+    var okQ=!q||(t.prof+" "+t.style+" "+t.cat).toLowerCase().indexOf(q)>-1;
+    return okCat&&okQ;
+  });
+  document.getElementById("tpl-count").textContent=TEMPLATES.length+" modelos";
+  var grid=document.getElementById("tpl-grid");
+  if(!list.length){ grid.innerHTML='<p class="empty-msg">Nenhum modelo encontrado. Tente outra profissão.</p>'; return; }
+  grid.innerHTML=list.map(tplCard).join("");
+}
+
+/* ================= Editor ================= */
+function renderFields(){
+  var s=state();
+  document.getElementById("f-name").value=s.name;
+  document.getElementById("f-handle").value=s.handle;
+  document.getElementById("f-role").value=s.role;
+  document.getElementById("f-bio").value=s.bio;
+  document.getElementById("f-chips").value=s.chips;
+  document.getElementById("f-footer").value=s.footer;
+  document.getElementById("f-about").value=s.about||"";
+  document.getElementById("f-services").value=s.services||"";
+  document.getElementById("f-depo").value=s.testimonials||"";
+  document.getElementById("f-faq").value=s.faq||"";
+  var t=tpl(store.current);
+  var ct=document.getElementById("cover-thumb");
+  ct.src=s.cover||coverAsset(t.id);
+  ct.style.background=s.bgColor||t.c.bg; ct.style.objectFit=s.cover?"cover":"contain";
+  document.getElementById("cover-show").checked=s.coverShow!==false;
+  document.getElementById("f-font").value=s.font||"";
+  renderSwatches(); renderBgSwatches(); renderSegs(); renderLinks(); renderPreview();
+}
+function renderSwatches(){
+  var t=tpl(store.current), s=state(), cur=s.accent||t.c.accent;
+  var html=t.alts.map(function(col){
+    return '<button type="button" class="swatch" data-col="'+col+'" style="background:'+col+'" aria-pressed="'+(col.toLowerCase()===cur.toLowerCase())+'" aria-label="Cor '+col+'"></button>';
+  }).join("");
+  html+='<input type="color" id="custom-col" value="'+esc(/^#[0-9a-f]{6}$/i.test(cur)?cur:"#5b3df0")+'" aria-label="Cor personalizada">';
+  document.getElementById("swatches").innerHTML=html;
+  document.getElementById("custom-col").addEventListener("input",function(e){
+    state().accent=e.target.value; renderPreview(); save();
+  });
+}
+function renderBgSwatches(){
+  var t=tpl(store.current), s=state(), cur=s.bgColor||t.c.bg;
+  var palette=[t.c.bg].concat(t.alts||[]).concat(["#ffffff","#171717","#6e4a38","#f7d7de","#0f4c9c","#2e5e4e"]);
+  var seen={}, cols=[];
+  palette.forEach(function(c){var k=c.toLowerCase(); if(/^#[0-9a-f]{6}$/i.test(c)&&!seen[k]){seen[k]=1;cols.push(c);}});
+  var html=cols.slice(0,10).map(function(col){
+    return '<button type="button" class="swatch" data-bgcol="'+col+'" style="background:'+col+'" aria-pressed="'+(col.toLowerCase()===cur.toLowerCase())+'" aria-label="Fundo '+col+'"></button>';
+  }).join("");
+  html+='<input type="color" id="custom-bg" value="'+esc(/^#[0-9a-f]{6}$/i.test(cur)?cur:"#6e4a38")+'" aria-label="Cor de fundo personalizada">';
+  document.getElementById("bg-swatches").innerHTML=html;
+  document.getElementById("custom-bg").addEventListener("input",function(e){
+    state().bgColor=e.target.value; renderPreview(); renderBgSwatches(); save();
+  });
+}
+function renderSegs(){
+  var s=state();
+  [["seg-shape",s.shape],["seg-layout",s.layout]].forEach(function(pair){
+    var el=document.getElementById(pair[0]);
+    Array.prototype.forEach.call(el.querySelectorAll("button"),function(b){
+      b.setAttribute("aria-pressed",String(b.dataset.v===pair[1]));
+    });
+  });
+}
+function renderLinks(){
+  var s=state();
+  document.getElementById("link-count").textContent=s.links.length+(s.links.length===1?" botão":" botões");
+  var opts=Object.keys(ICON_LABELS);
+  document.getElementById("link-list").innerHTML=s.links.map(function(l,i){
+    return '<div class="link-card'+(l.visible===false?" hidden-link":"")+'" data-i="'+i+'">'+
+      '<div class="link-top"><b>Botão '+(i+1)+'</b>'+
+        '<button type="button" class="icon-btn" data-act="up" aria-label="Mover para cima">↑</button>'+
+        '<button type="button" class="icon-btn" data-act="down" aria-label="Mover para baixo">↓</button>'+
+        '<button type="button" class="icon-btn" data-act="del" aria-label="Excluir botão">🗑</button></div>'+
+      '<div class="field"><label>Texto do botão</label><input type="text" data-k="label" value="'+esc(l.label)+'"></div>'+
+      '<div class="field"><label>Texto menor <small>(opcional)</small></label><input type="text" data-k="sub" value="'+esc(l.sub)+'"></div>'+
+      '<div class="field"><label>Link (URL)</label><input type="url" data-k="url" value="'+esc(l.url)+'" placeholder="https://…"></div>'+
+      '<div class="link-opts">'+
+        '<label class="toggle"><input type="checkbox" data-k="featured"'+(l.featured?" checked":"")+'> Destaque</label>'+
+        '<label class="toggle"><input type="checkbox" data-k="visible"'+(l.visible!==false?" checked":"")+'> Visível</label>'+
+        '<select class="icon-select" data-k="icon" aria-label="Ícone do botão">'+
+          opts.map(function(o){return '<option value="'+o+'"'+(o===l.icon?" selected":"")+'>'+ICON_LABELS[o]+'</option>';}).join("")+
+        '</select>'+
+      '</div></div>';
+  }).join("");
+}
+function toast(msg){
+  var el=document.getElementById("toast");
+  el.textContent=msg; el.classList.add("show");
+  clearTimeout(el._t); el._t=setTimeout(function(){el.classList.remove("show");},2600);
+}
+function selectTemplate(id){
+  store.current=id; state();
+  renderGrid(); renderFields(); save();
+  document.getElementById("preview").scrollTop=0;
+}
+
+/* ================= Exportação ================= */
+var FONT_LINK="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@500;700;900&family=Bebas+Neue&family=Cormorant+Garamond:ital,wght@0,600;1,600&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Great+Vibes&family=Lora:ital,wght@0,500;0,600;1,500&family=Montserrat:wght@500;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Poppins:wght@400;500;600;700&family=Quicksand:wght@500;600;700&family=Sora:wght@400;600;700;800&display=swap";
+var assetCache={};
+function assetDataUrl(path){
+  return new Promise(function(resolve){
+    if(assetCache[path]){ resolve(assetCache[path]); return; }
+    fetch(path).then(function(r){
+      if(!r.ok) throw new Error("asset");
+      return r.blob();
+    }).then(function(blob){
+      var fr=new FileReader();
+      fr.onload=function(){ assetCache[path]=fr.result; resolve(fr.result); };
+      fr.onerror=function(){ resolve(path); };
+      fr.readAsDataURL(blob);
+    }).catch(function(){ resolve(path); });
+  });
+}
+function coverDataUrl(t,s){
+  if(s.coverShow===false) return Promise.resolve("");
+  if(s.cover) return Promise.resolve(s.cover);
+  return assetDataUrl(coverAsset(t.id));
+}
+function exportHtml(cover,imgMap){
+  var t=tpl(store.current), s=state();
+  return "<!doctype html>\n<html lang=\"pt-BR\">\n<head>\n<meta charset=\"utf-8\">\n"+
+  "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n"+
+  "<title>"+esc(s.name)+(s.role?" · "+esc(s.role):"")+"</title>\n"+
+  "<meta name=\"description\" content=\""+esc(s.bio||s.name)+"\">\n"+
+  "<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n"+
+  "<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n"+
+  "<link href=\""+FONT_LINK+"\" rel=\"stylesheet\">\n"+
+  "<style>\nhtml,body{margin:0;padding:0;min-height:100%}\nbody{background:"+(s.bgColor||t.c.bg2)+"}\n"+BIO_CSS+"\n</style>\n</head>\n<body>\n"+
+  renderBio(t,s,cover,imgMap)+"\n</body>\n</html>\n";
+}
+function buildExport(){
+  var t=tpl(store.current), s=state();
+  var imgs=t.imgs||[];
+  return Promise.all([coverDataUrl(t,s)].concat(imgs.map(assetDataUrl))).then(function(parts){
+    return exportHtml(parts[0],parts.slice(1));
+  });
+}
+function downloadFile(name,content,type){
+  var blob=new Blob([content],{type:type||"text/html;charset=utf-8"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+}
+function doDownload(){
+  toast("Preparando seu HTML…");
+  buildExport().then(function(html){
+    downloadFile("index.html",html);
+    toast("index.html baixado! Suba no Netlify, GitHub ou Vercel.");
+  });
+}
+function doCopy(){
+  buildExport().then(function(html){
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(html).then(function(){toast("Código copiado! Cole em um arquivo index.html.");},
+        function(){toast("Não consegui copiar aqui — use o botão Baixar HTML.");});
+    }else toast("Não consegui copiar aqui — use o botão Baixar HTML.");
+  });
+}
+
+/* ================= Eventos ================= */
+document.getElementById("filters").addEventListener("click",function(e){
+  var b=e.target.closest("[data-cat]"); if(!b) return;
+  activeCat=b.dataset.cat; renderFilters(); renderGrid();
+});
+document.getElementById("search").addEventListener("input",function(e){ query=e.target.value; renderGrid(); });
+document.getElementById("tpl-grid").addEventListener("click",function(e){
+  var fav=e.target.closest("[data-fav]");
+  if(fav){ toggleFav(fav.dataset.fav); return; }
+  var b=e.target.closest("[data-tpl]"); if(!b) return;
+  selectTemplate(b.dataset.tpl);
+  toast("Modelo "+tpl(b.dataset.tpl).prof+" selecionado.");
+  if(window.innerWidth<=900) setView("editar","sec-editar");
+});
+[["f-name","name"],["f-handle","handle"],["f-role","role"],["f-bio","bio"],["f-chips","chips"],["f-footer","footer"],["f-about","about"],["f-services","services"],["f-depo","testimonials"],["f-faq","faq"]]
+.forEach(function(pair){
+  document.getElementById(pair[0]).addEventListener("input",function(e){
+    state()[pair[1]]=e.target.value; renderPreview(); save();
+  });
+});
+document.getElementById("f-font").addEventListener("change",function(e){
+  state().font=e.target.value; renderPreview(); save();
+});
+document.getElementById("bg-swatches").addEventListener("click",function(e){
+  var b=e.target.closest("[data-bgcol]"); if(!b) return;
+  state().bgColor=b.dataset.bgcol; renderBgSwatches(); renderPreview(); save();
+});
+document.getElementById("bg-reset").addEventListener("click",function(){
+  state().bgColor=""; renderBgSwatches(); renderPreview(); save(); toast("Cor do fundo do modelo restaurada.");
+});
+document.getElementById("swatches").addEventListener("click",function(e){
+  var b=e.target.closest("[data-col]"); if(!b) return;
+  state().accent=b.dataset.col; renderSwatches(); renderPreview(); save();
+});
+document.getElementById("seg-shape").addEventListener("click",function(e){
+  var b=e.target.closest("[data-v]"); if(!b) return;
+  state().shape=b.dataset.v; renderSegs(); renderPreview(); save();
+});
+document.getElementById("seg-layout").addEventListener("click",function(e){
+  var b=e.target.closest("[data-v]"); if(!b) return;
+  state().layout=b.dataset.v; renderSegs(); renderPreview(); save();
+});
+document.getElementById("link-list").addEventListener("input",function(e){
+  var card=e.target.closest(".link-card"); if(!card) return;
+  var l=state().links[+card.dataset.i], k=e.target.dataset.k; if(!l||!k) return;
+  l[k]=e.target.type==="checkbox"?e.target.checked:e.target.value;
+  if(k==="visible") card.classList.toggle("hidden-link",!e.target.checked);
+  renderPreview(); save();
+});
+document.getElementById("link-list").addEventListener("change",function(e){
+  var card=e.target.closest(".link-card"); if(!card||e.target.tagName!=="SELECT") return;
+  state().links[+card.dataset.i].icon=e.target.value; renderPreview(); save();
+});
+document.getElementById("link-list").addEventListener("click",function(e){
+  var b=e.target.closest("[data-act]"); if(!b) return;
+  var card=e.target.closest(".link-card"), i=+card.dataset.i, links=state().links;
+  if(b.dataset.act==="del"){ links.splice(i,1); }
+  else if(b.dataset.act==="up"&&i>0){ var t=links[i-1];links[i-1]=links[i];links[i]=t; }
+  else if(b.dataset.act==="down"&&i<links.length-1){ var t2=links[i+1];links[i+1]=links[i];links[i]=t2; }
+  else return;
+  renderLinks(); renderPreview(); save();
+});
+document.getElementById("add-link").addEventListener("click",function(){
+  state().links.push(L("Novo botão","","https://","arrow",false));
+  renderLinks(); renderPreview(); save();
+  var cards=document.querySelectorAll(".link-card");
+  var last=cards[cards.length-1];
+  if(last){ last.scrollIntoView({behavior:"smooth",block:"center"});
+    var inp=last.querySelector('[data-k="label"]'); if(inp){inp.focus();inp.select();} }
+});
+
+/* Foto: redimensiona antes de salvar/embutir */
+var photoFile=document.getElementById("photo-file");
+document.getElementById("photo-btn").addEventListener("click",function(){photoFile.click();});
+document.getElementById("photo-remove").addEventListener("click",function(){
+  state().photo=""; renderPreview(); save(); toast("Foto removida.");
+});
+photoFile.addEventListener("change",function(){
+  var f=photoFile.files[0]; if(!f) return;
+  var img=new Image(), url=URL.createObjectURL(f);
+  img.onload=function(){
+    var size=512, cv=document.createElement("canvas");
+    cv.width=size; cv.height=size;
+    var ctx=cv.getContext("2d"), side=Math.min(img.width,img.height);
+    ctx.drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,size,size);
+    state().photo=cv.toDataURL("image/jpeg",0.85);
+    URL.revokeObjectURL(url); photoFile.value="";
+    renderPreview(); save(); toast("Foto atualizada!");
+  };
+  img.onerror=function(){toast("Não consegui ler essa imagem.");};
+  img.src=url;
+});
+
+document.getElementById("download").addEventListener("click",doDownload);
+document.getElementById("download-2").addEventListener("click",doDownload);
+document.getElementById("copy-html").addEventListener("click",doCopy);
+document.getElementById("copy-html-2").addEventListener("click",doCopy);
+document.getElementById("backup").addEventListener("click",function(){
+  downloadFile("meu-biolink-backup.json",JSON.stringify(store,null,2),"application/json");
+  toast("Backup baixado. Guarde esse arquivo!");
+});
+var importFile=document.getElementById("import-file");
+document.getElementById("import-btn").addEventListener("click",function(){importFile.click();});
+importFile.addEventListener("change",function(){
+  var f=importFile.files[0]; if(!f) return;
+  f.text().then(function(txt){
+    try{
+      var p=JSON.parse(txt);
+      if(!p||typeof p.byId!=="object") throw new Error("formato");
+      store=p; if(!tpl(store.current)) store.current="psicologa";
+      if(!Array.isArray(store.favorites)) store.favorites=[];
+      if(!Array.isArray(store.saved)) store.saved=[];
+      renderGrid(); renderFields(); renderSaved(); renderFavs(); save();
+      toast("Backup restaurado com sucesso!");
+    }catch(e){ toast("Esse arquivo não é um backup válido."); }
+    importFile.value="";
+  });
+});
+document.getElementById("reset").addEventListener("click",function(){
+  delete store.byId[store.current];
+  renderGrid(); renderFields(); save();
+  toast("Modelo restaurado para o original.");
+});
+
+/* Navegação mobile */
+function setView(view,scrollTo){
+  document.body.dataset.view=(view==="preview")?"preview":"edit";
+  Array.prototype.forEach.call(document.querySelectorAll(".mobile-bar button"),function(b){
+    b.setAttribute("aria-pressed",String(b.dataset.go===view));
+  });
+  if(scrollTo){
+    var el=document.getElementById(scrollTo);
+    if(el) setTimeout(function(){el.scrollIntoView({behavior:"smooth"});},30);
+  }
+}
+document.querySelector(".mobile-bar").addEventListener("click",function(e){
+  var b=e.target.closest("[data-go]"); if(!b) return;
+  if(b.dataset.go==="download"){ doDownload(); return; }
+  if(b.dataset.go==="modelos") setView("modelos","sec-modelos");
+  else if(b.dataset.go==="editar") setView("editar","sec-editar");
+  else setView("preview");
+});
+
+
+/* ================= Conta local (cadastro/login) ================= */
+var USERS_KEY="biolink-users-v1", SESSION_KEY="biolink-session-v1";
+function loadUsers(){
+  try{ return JSON.parse(localStorage.getItem(USERS_KEY))||{}; }catch(e){ return {}; }
+}
+function saveUsers(u){
+  try{
+    var payload=JSON.stringify(u);
+    localStorage.setItem(USERS_KEY,payload);
+    return localStorage.getItem(USERS_KEY)===payload;
+  }catch(e){ return false; }
+}
+function saveSession(email){
+  try{
+    localStorage.setItem(SESSION_KEY,email);
+    return localStorage.getItem(SESSION_KEY)===email;
+  }catch(e){ return false; }
+}
+function makeSalt(){
+  var a=new Uint8Array(16);
+  if(window.crypto&&crypto.getRandomValues) crypto.getRandomValues(a);
+  else for(var i=0;i<16;i++) a[i]=Math.floor(Math.random()*256);
+  return Array.prototype.map.call(a,function(b){return b.toString(16).padStart(2,"0");}).join("");
+}
+function hashPass(salt,pass){
+  var text=salt+"::"+pass;
+  if(window.crypto&&crypto.subtle&&crypto.subtle.digest){
+    return crypto.subtle.digest("SHA-256",new TextEncoder().encode(text)).then(function(buf){
+      return Array.prototype.map.call(new Uint8Array(buf),function(b){return b.toString(16).padStart(2,"0");}).join("");
+    });
+  }
+  /* Fallback (contextos sem crypto.subtle): hash iterado, nunca texto puro */
+  return Promise.resolve().then(function(){
+    var h1=0xdeadbeef,h2=0x41c6ce57;
+    for(var r=0;r<5000;r++){
+      for(var i=0;i<text.length;i++){
+        var ch=text.charCodeAt(i);
+        h1=Math.imul(h1^ch,2654435761); h2=Math.imul(h2^ch,1597334677);
+      }
+      h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);
+      h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+    }
+    return (h2>>>0).toString(16).padStart(8,"0")+(h1>>>0).toString(16).padStart(8,"0");
+  });
+}
+var authMode="signup";
+function setAuthMode(mode){
+  authMode=mode;
+  document.getElementById("tab-signup").setAttribute("aria-pressed",String(mode==="signup"));
+  document.getElementById("tab-login").setAttribute("aria-pressed",String(mode==="login"));
+  document.getElementById("wrap-name").style.display=mode==="signup"?"":"none";
+  document.getElementById("wrap-confirm").style.display=mode==="signup"?"":"none";
+  document.getElementById("pass-hint").style.display=mode==="signup"?"":"none";
+  document.getElementById("auth-title").textContent=mode==="signup"?"Criar sua conta":"Bem-vinda de volta";
+  document.getElementById("auth-submit").textContent=mode==="signup"?"Criar conta e começar":"Entrar";
+  document.getElementById("a-pass").autocomplete=mode==="signup"?"new-password":"current-password";
+  authError("");
+}
+function authError(msg){
+  var el=document.getElementById("auth-error");
+  el.textContent=msg; el.classList.toggle("show",!!msg);
+}
+document.getElementById("tab-signup").addEventListener("click",function(){setAuthMode("signup");});
+document.getElementById("tab-login").addEventListener("click",function(){setAuthMode("login");});
+function validEmail(e){ return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e); }
+document.getElementById("auth-form").addEventListener("submit",function(ev){
+  ev.preventDefault();
+  var name=document.getElementById("a-name").value.trim();
+  var email=document.getElementById("a-email").value.trim().toLowerCase();
+  var pass=document.getElementById("a-pass").value;
+  var confirm=document.getElementById("a-confirm").value;
+  var users=loadUsers();
+  if(!validEmail(email)){ authError("Digite um e-mail válido, ex.: voce@email.com."); return; }
+  if(authMode==="signup"){
+    if(name.length<2){ authError("Digite seu nome para criarmos sua conta."); return; }
+    if(users[email]){ authError("Já existe uma conta com esse e-mail neste navegador. Toque em “Entrar”."); return; }
+    if(pass.length<8){ authError("A senha precisa ter no mínimo 8 caracteres."); return; }
+    if(pass!==confirm){ authError("A confirmação não bate com a senha. Confira e tente de novo."); return; }
+    var salt=makeSalt();
+    hashPass(salt,pass).then(function(hash){
+      users[email]={name:name,email:email,salt:salt,hash:hash,createdAt:Date.now()};
+      var persisted=saveUsers(users)&&saveSession(email);
+      enterApp(users[email]);
+      toast(persisted?"Conta criada e salva neste navegador! Seja bem-vinda, "+name.split(" ")[0]+"!":"Conta criada só para esta sessão: este navegador não permitiu salvar. Use o link público direto no navegador para a conta ficar guardada.");
+    });
+  }else{
+    var u=users[email];
+    if(!u){ authError("Não encontramos conta com esse e-mail neste navegador. Crie uma conta para começar."); return; }
+    hashPass(u.salt,pass).then(function(hash){
+      if(hash!==u.hash){ authError("Senha incorreta. Confira e tente novamente."); return; }
+      saveSession(email);
+      enterApp(u);
+      toast("Oi, "+u.name.split(" ")[0]+"! Que bom te ver de novo.");
+    });
+  }
+});
+function enterApp(user){
+  currentUser=user.email;
+  document.getElementById("auth").hidden=true;
+  document.getElementById("greeting").textContent="Oi, "+user.name.split(" ")[0]+"!";
+  document.getElementById("user-email").textContent=user.email;
+  document.getElementById("user-ava").textContent=initials(user.name);
+  document.getElementById("p-name").value=user.name;
+  document.getElementById("p-email").value=user.email;
+  loadStore(user.email);
+  state();
+  renderFilters(); renderGrid(); renderFields(); renderSaved(); renderFavs();
+  setArea("editor");
+}
+function showAuth(){
+  currentUser=null;
+  document.getElementById("auth").hidden=false;
+  document.getElementById("a-pass").value="";
+  document.getElementById("a-confirm").value="";
+  setAuthMode(loadUsers()&&Object.keys(loadUsers()).length?"login":"signup");
+}
+document.getElementById("logout").addEventListener("click",function(){
+  localStorage.removeItem(SESSION_KEY);
+  showAuth();
+  toast("Você saiu. Seus modelos continuam salvos neste navegador.");
+});
+
+/* ================= Áreas (Editor / Meus modelos / Perfil) ================= */
+function setArea(area){
+  ["editor","modelos","perfil"].forEach(function(a){
+    document.getElementById("view-"+a).hidden=a!==area;
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".main-nav button"),function(b){
+    b.setAttribute("aria-pressed",String(b.dataset.area===area));
+  });
+  if(window.innerWidth<=900) document.body.dataset.view="edit";
+  document.getElementById("panel").scrollTop=0;
+}
+document.querySelector(".main-nav").addEventListener("click",function(e){
+  var b=e.target.closest("[data-area]"); if(!b) return;
+  setArea(b.dataset.area);
+});
+
+/* ================= Favoritos ================= */
+function toggleFav(id){
+  var i=store.favorites.indexOf(id);
+  if(i>-1){ store.favorites.splice(i,1); toast("Removido dos favoritos."); }
+  else{ store.favorites.push(id); toast("Modelo favoritado! Veja em “Meus modelos”."); }
+  renderGrid(); renderFavs(); save();
+}
+function renderFavs(){
+  var list=store.favorites.map(tpl).filter(Boolean);
+  document.getElementById("fav-count").textContent=list.length?(list.length+(list.length===1?" favorito":" favoritos")):"";
+  var el=document.getElementById("fav-list");
+  if(!list.length){ el.innerHTML='<p class="empty-msg">Nenhum favorito ainda. Toque no ♡ de um modelo na galeria do Editor.</p>'; return; }
+  el.innerHTML=list.map(tplCard).join("");
+}
+document.getElementById("fav-list").addEventListener("click",function(e){
+  var fav=e.target.closest("[data-fav]");
+  if(fav){ toggleFav(fav.dataset.fav); return; }
+  var b=e.target.closest("[data-tpl]"); if(!b) return;
+  selectTemplate(b.dataset.tpl); setArea("editor");
+  toast("Modelo "+tpl(b.dataset.tpl).prof+" aberto no editor.");
+});
+
+/* ================= Meus modelos (salvos) ================= */
+function saveCurrentModel(){
+  var t=tpl(store.current), s=state();
+  var item={
+    id:"m"+Date.now(),
+    name:s.name+" · "+t.prof,
+    tplId:t.id,
+    state:JSON.parse(JSON.stringify(s)),
+    updatedAt:Date.now()
+  };
+  store.saved.unshift(item);
+  save(); renderSaved();
+  setArea("modelos");
+  toast("Modelo salvo em “Meus modelos”!");
+}
+document.getElementById("save-model").addEventListener("click",saveCurrentModel);
+document.getElementById("save-model-2").addEventListener("click",saveCurrentModel);
+function fmtDate(ts){
+  var d=new Date(ts);
+  return d.toLocaleDateString("pt-BR")+" às "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+}
+function renderSaved(){
+  document.getElementById("saved-count").textContent=store.saved.length?(store.saved.length+(store.saved.length===1?" modelo":" modelos")):"";
+  var el=document.getElementById("saved-list");
+  if(!store.saved.length){
+    el.innerHTML='<p class="empty-msg">Você ainda não salvou nenhum modelo. Monte o seu no Editor e toque em “Salvar modelo”.</p>';
+    return;
+  }
+  el.innerHTML=store.saved.map(function(m){
+    var t=tpl(m.tplId);
+    var cover=(m.state&&m.state.cover)||coverAsset(m.tplId);
+    return '<div class="saved-card" data-id="'+m.id+'">'+
+      '<img src="'+esc(cover)+'" alt="">'+
+      '<div class="info"><b>'+esc(m.name)+'</b>'+
+      '<span>'+esc(t.prof)+' · Estilo '+esc(t.style)+' · salvo em '+fmtDate(m.updatedAt)+'</span>'+
+      '<div class="saved-actions">'+
+        '<button type="button" class="open" data-act="open">Abrir e editar</button>'+
+        '<button type="button" data-act="dup">Duplicar</button>'+
+        '<button type="button" class="del" data-act="del">Excluir</button>'+
+      '</div></div></div>';
+  }).join("");
+}
+document.getElementById("saved-list").addEventListener("click",function(e){
+  var b=e.target.closest("[data-act]"); if(!b) return;
+  var card=e.target.closest(".saved-card");
+  var idx=store.saved.findIndex(function(m){return m.id===card.dataset.id;});
+  if(idx<0) return;
+  var m=store.saved[idx];
+  if(b.dataset.act==="open"){
+    store.current=m.tplId;
+    store.byId[m.tplId]=JSON.parse(JSON.stringify(m.state));
+    renderGrid(); renderFields(); save(); setArea("editor");
+    toast("Modelo aberto! Continue editando de onde parou.");
+  }else if(b.dataset.act==="dup"){
+    var copy=JSON.parse(JSON.stringify(m));
+    copy.id="m"+Date.now(); copy.name=m.name+" (cópia)"; copy.updatedAt=Date.now();
+    store.saved.splice(idx+1,0,copy);
+    save(); renderSaved(); toast("Modelo duplicado.");
+  }else if(b.dataset.act==="del"){
+    store.saved.splice(idx,1);
+    save(); renderSaved(); toast("Modelo excluído.");
+  }
+});
+
+/* ================= Perfil ================= */
+function profileMsg(err,ok){
+  var e=document.getElementById("profile-error"), o=document.getElementById("profile-ok");
+  e.textContent=err||""; e.classList.toggle("show",!!err);
+  o.textContent=ok||""; o.classList.toggle("show",!!ok);
+}
+document.getElementById("profile-save").addEventListener("click",function(){
+  var name=document.getElementById("p-name").value.trim();
+  var email=document.getElementById("p-email").value.trim().toLowerCase();
+  var users=loadUsers(), u=users[currentUser];
+  if(!u) return;
+  if(name.length<2){ profileMsg("Digite seu nome."); return; }
+  if(!validEmail(email)){ profileMsg("Digite um e-mail válido."); return; }
+  if(email!==currentUser&&users[email]){ profileMsg("Já existe outra conta com esse e-mail neste navegador."); return; }
+  u.name=name;
+  if(email!==currentUser){
+    delete users[currentUser];
+    u.email=email; users[email]=u;
+    var data=localStorage.getItem(dataKey(currentUser));
+    if(data) localStorage.setItem(dataKey(email),data);
+    localStorage.removeItem(dataKey(currentUser));
+    currentUser=email;
+    saveSession(email);
+  }
+  saveUsers(users);
+  document.getElementById("greeting").textContent="Oi, "+name.split(" ")[0]+"!";
+  document.getElementById("user-email").textContent=email;
+  document.getElementById("user-ava").textContent=initials(name);
+  profileMsg("","Perfil atualizado com sucesso!");
+  toast("Perfil atualizado!");
+});
+document.getElementById("pass-save").addEventListener("click",function(){
+  var cur=document.getElementById("p-current").value;
+  var nw=document.getElementById("p-new").value;
+  var cf=document.getElementById("p-confirm").value;
+  var users=loadUsers(), u=users[currentUser];
+  if(!u) return;
+  if(nw.length<8){ profileMsg("A nova senha precisa ter no mínimo 8 caracteres."); return; }
+  if(nw!==cf){ profileMsg("A confirmação não bate com a nova senha."); return; }
+  hashPass(u.salt,cur).then(function(hash){
+    if(hash!==u.hash){ profileMsg("A senha atual está incorreta."); return; }
+    var salt=makeSalt();
+    return hashPass(salt,nw).then(function(newHash){
+      u.salt=salt; u.hash=newHash; saveUsers(users);
+      document.getElementById("p-current").value="";
+      document.getElementById("p-new").value="";
+      document.getElementById("p-confirm").value="";
+      profileMsg("","Senha alterada com sucesso!");
+      toast("Senha alterada!");
+    });
+  });
+});
+
+/* ================= Capa personalizada ================= */
+var coverFile=document.getElementById("cover-file");
+document.getElementById("cover-btn").addEventListener("click",function(){coverFile.click();});
+document.getElementById("cover-reset").addEventListener("click",function(){
+  state().cover=""; renderFields(); save(); toast("Capa do modelo restaurada.");
+});
+document.getElementById("cover-show").addEventListener("change",function(e){
+  state().coverShow=e.target.checked; renderPreview(); save();
+});
+coverFile.addEventListener("change",function(){
+  var f=coverFile.files[0]; if(!f) return;
+  var img=new Image(), url=URL.createObjectURL(f);
+  img.onload=function(){
+    var cv=document.createElement("canvas"); cv.width=960; cv.height=640;
+    var ctx=cv.getContext("2d"), ratio=960/640, w=img.width, h=img.height, sw,sh,sx,sy;
+    if(w/h>ratio){ sh=h; sw=h*ratio; sx=(w-sw)/2; sy=0; }
+    else{ sw=w; sh=w/ratio; sx=0; sy=(h-sh)/2; }
+    ctx.drawImage(img,sx,sy,sw,sh,0,0,960,640);
+    state().cover=cv.toDataURL("image/jpeg",0.8);
+    state().coverShow=true;
+    URL.revokeObjectURL(url); coverFile.value="";
+    renderFields(); save(); toast("Imagem de capa atualizada!");
+  };
+  img.onerror=function(){toast("Não consegui ler essa imagem.");};
+  img.src=url;
+});
+
+/* ================= Backup da conta (transferir entre endereços) ================= */
+function exportAccountBackup(){
+  var users=loadUsers(), u=users[currentUser];
+  if(!u){ toast("Entre na sua conta para baixar o backup."); return; }
+  var data=null;
+  try{ data=JSON.parse(localStorage.getItem(dataKey(currentUser))||"null"); }catch(e){}
+  var backup={type:"biolink-account-backup",version:1,exportedAt:new Date().toISOString(),user:u,data:data||store};
+  downloadFile("minha-conta-biolink-backup.json",JSON.stringify(backup,null,2),"application/json");
+  toast("Backup baixado! Restaure ele na tela de login do outro endereço.");
+}
+function importAccountBackup(file){
+  var reader=new FileReader();
+  reader.onload=function(){
+    try{
+      var b=JSON.parse(reader.result);
+      if(!b||b.type!=="biolink-account-backup"||!b.user||!b.user.email||!b.user.salt||!b.user.hash) throw new Error("invalid");
+      var email=String(b.user.email).trim().toLowerCase();
+      var users=loadUsers();
+      users[email]=b.user;
+      var persisted=saveUsers(users);
+      if(b.data&&b.data.byId){
+        try{ localStorage.setItem(dataKey(email),JSON.stringify(b.data)); }catch(e){ persisted=false; }
+      }
+      persisted=saveSession(email)&&persisted;
+      enterApp(users[email]);
+      toast(persisted?"Conta e modelos restaurados e salvos neste navegador!":"Backup restaurado só para esta sessão: este navegador não permitiu salvar.");
+    }catch(e){ authError("Esse arquivo não é um backup de conta válido. Baixe o backup no Perfil do endereço de origem e tente de novo."); toast("Backup inválido."); }
+  };
+  reader.readAsText(file);
+}
+document.getElementById("account-backup").addEventListener("click",exportAccountBackup);
+var accountImportFile=document.getElementById("account-import-file");
+document.getElementById("auth-restore").addEventListener("click",function(){accountImportFile.click();});
+document.getElementById("account-restore").addEventListener("click",function(){accountImportFile.click();});
+accountImportFile.addEventListener("change",function(){
+  var f=accountImportFile.files[0]; if(f) importAccountBackup(f);
+  accountImportFile.value="";
+});
+
+/* Início */
+(function init(){
+  var email=null;
+  try{ email=localStorage.getItem(SESSION_KEY); }catch(e){}
+  var users=loadUsers();
+  if(email&&users[email]) enterApp(users[email]);
+  else showAuth();
+})();
+</script>
+</body>
+</html>
